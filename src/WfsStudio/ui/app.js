@@ -13,6 +13,11 @@ const state = {
   exploreRes: "all",
   exploreQuery: "",
   exploreItems: [],
+  exploreNextPage: 1,
+  explorePagesLoaded: 0,
+  exploreHasMore: true,
+  exploreLoadingMore: false,
+  exploreFeedVersion: 0,
   mediaFilter: "all",
   mediaSearch: "",
   detailItem: null,
@@ -163,10 +168,10 @@ function triggerEngineStart() {
 }
 
 // Native Feed Requests
-function fetchNativeFeed(source, category, query, cb) {
+function fetchNativeFeed(source, category, query, cb, page = 1, pageCount = 1) {
   const id = "req_" + reqSeq++;
   state.pendingRequests[id] = cb;
-  post({ action: "fetchFeed", requestId: id, source, category, query });
+  post({ action: "fetchFeed", requestId: id, source, category, query, page, pageCount });
 }
 
 function loadHomeShelves() {
@@ -176,16 +181,16 @@ function loadHomeShelves() {
   renderSkeletonTrack("track-nature", 6);
 
   fetchNativeFeed("all", "trending", "", (items) => {
-    const heroCandidates = items.filter((i) => i.thumbUrl).slice(0, 6);
+    const heroCandidates = items.filter((i) => i.thumbUrl).slice(0, 8);
     state.heroItems = heroCandidates;
     state.heroIndex = 0;
     renderHero();
     startHeroAutoRotate();
-    renderShelf("track-recommended", items.slice(0, 18));
-    setTimeout(() => fetchNativeFeed("motionbgs", "4k", "", (it) => renderShelf("track-4k", it)), 80);
-    setTimeout(() => fetchNativeFeed("all", "anime", "", (it) => renderShelf("track-anime", it)), 160);
-    setTimeout(() => fetchNativeFeed("all", "nature", "", (it) => renderShelf("track-nature", it)), 240);
-  });
+    renderShelf("track-recommended", items.slice(0, 32));
+    setTimeout(() => fetchNativeFeed("motionbgs", "4k", "", (it) => renderShelf("track-4k", it), 1, 2), 80);
+    setTimeout(() => fetchNativeFeed("all", "anime", "", (it) => renderShelf("track-anime", it), 1, 2), 160);
+    setTimeout(() => fetchNativeFeed("all", "nature", "", (it) => renderShelf("track-nature", it), 1, 2), 240);
+  }, 1, 2);
 }
 
 function renderSkeletonTrack(elId, count) {
@@ -528,10 +533,64 @@ function renderExploreGrid() {
 
   grid.innerHTML = filtered.map((it, i) => buildRemoteCardHtml(it, i, "exploreGrid")).join("");
   wireCardInteractions(grid);
+  renderExplorePagination(filtered.length);
+}
+
+function mergeUniqueExploreItems(newItems) {
+  const seen = new Set(
+    state.exploreItems.map((it) => `${(it.source || "").toLowerCase()}|${it.detailUrl || it.id || it.title}`)
+  );
+  let added = 0;
+  for (const it of newItems || []) {
+    const key = `${(it.source || "").toLowerCase()}|${it.detailUrl || it.id || it.title}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      state.exploreItems.push(it);
+      added++;
+    }
+  }
+  return added;
+}
+
+function renderExplorePagination(visibleCount) {
+  const wrap = document.getElementById("explorePagination");
+  const meta = document.getElementById("explorePageMeta");
+  const btn = document.getElementById("btnLoadMore");
+  if (!wrap || !meta || !btn) return;
+
+  if (!state.exploreItems.length) {
+    wrap.classList.add("hidden");
+    return;
+  }
+
+  wrap.classList.remove("hidden");
+  const pagesLabel = state.explorePagesLoaded <= 1 ? "Page 1" : `Pages 1–${state.explorePagesLoaded}`;
+  meta.textContent = `Showing ${visibleCount} wallpaper${visibleCount === 1 ? "" : "s"} (${pagesLabel})`;
+
+  if (!state.exploreHasMore) {
+    btn.disabled = true;
+    btn.textContent = "All available pages loaded";
+  } else if (state.exploreLoadingMore) {
+    btn.disabled = true;
+    btn.textContent = "Loading next pages...";
+  } else {
+    btn.disabled = false;
+    btn.textContent = "Load More Wallpapers";
+  }
 }
 
 async function loadExploreFeed() {
   const statusBar = document.getElementById("exploreStatusBar");
+  const pagWrap = document.getElementById("explorePagination");
+  if (pagWrap) pagWrap.classList.add("hidden");
+
+  const version = ++state.exploreFeedVersion;
+  state.exploreItems = [];
+  state.exploreNextPage = 1;
+  state.explorePagesLoaded = 0;
+  state.exploreHasMore = true;
+  state.exploreLoadingMore = false;
+
   if (state.exploreQuery) {
     statusBar.classList.remove("hidden");
     statusBar.innerHTML = `<span>Searching across live wallpaper catalogs for <strong>"${escapeHtml(state.exploreQuery)}"</strong>...</span>`;
@@ -541,17 +600,69 @@ async function loadExploreFeed() {
   renderSkeletonTrack("exploreGrid", 12);
 
   if (state.exploreSource === "pexels" || state.exploreSource === "pixabay") {
-    await loadStockApiIntoExplore(state.exploreSource);
+    await loadStockApiIntoExplore(state.exploreSource, 1, version, false);
     return;
   }
 
-  fetchNativeFeed(state.exploreSource, state.exploreCategory, state.exploreQuery, (items) => {
-    state.exploreItems = items;
-    renderExploreGrid();
-  });
+  const initialPages = 3;
+  fetchNativeFeed(
+    state.exploreSource,
+    state.exploreCategory,
+    state.exploreQuery,
+    (items) => {
+      if (version !== state.exploreFeedVersion) return;
+      state.exploreItems = items || [];
+      state.explorePagesLoaded = initialPages;
+      state.exploreNextPage = initialPages + 1;
+      state.exploreHasMore = (items || []).length > 0;
+      renderExploreGrid();
+    },
+    1,
+    initialPages
+  );
 }
 
-async function loadStockApiIntoExplore(provider) {
+async function loadMoreExplore() {
+  if (state.exploreLoadingMore || !state.exploreHasMore) return;
+  const version = state.exploreFeedVersion;
+  state.exploreLoadingMore = true;
+  renderExplorePagination(cardLists["exploreGrid"] ? cardLists["exploreGrid"].length : state.exploreItems.length);
+
+  if (state.exploreSource === "pexels" || state.exploreSource === "pixabay") {
+    await loadStockApiIntoExplore(state.exploreSource, state.exploreNextPage, version, true);
+    return;
+  }
+
+  const batchPages = 2;
+  const startPage = state.exploreNextPage;
+  fetchNativeFeed(
+    state.exploreSource,
+    state.exploreCategory,
+    state.exploreQuery,
+    (items) => {
+      if (version !== state.exploreFeedVersion) return;
+      state.exploreLoadingMore = false;
+      const added = mergeUniqueExploreItems(items);
+      state.explorePagesLoaded = startPage + batchPages - 1;
+      state.exploreNextPage = startPage + batchPages;
+      if (added === 0) state.exploreHasMore = false;
+      renderExploreGrid();
+    },
+    startPage,
+    batchPages
+  );
+}
+
+document.getElementById("btnLoadMore").addEventListener("click", loadMoreExplore);
+document.querySelector(".viewport").addEventListener("scroll", (e) => {
+  if (state.view !== "explore" || state.exploreLoadingMore || !state.exploreHasMore) return;
+  const vp = e.currentTarget;
+  if (vp.scrollTop + vp.clientHeight >= vp.scrollHeight - 280) {
+    loadMoreExplore();
+  }
+});
+
+async function loadStockApiIntoExplore(provider, page = 1, version = state.exploreFeedVersion, append = false) {
   const grid = document.getElementById("exploreGrid");
   const q = encodeURIComponent(state.exploreQuery || state.exploreCategory || "nature");
   try {
@@ -559,10 +670,11 @@ async function loadStockApiIntoExplore(provider) {
     if (provider === "pexels") {
       const key = (state.config.pexelsApiKey || "").trim();
       if (!key) {
+        state.exploreLoadingMore = false;
         grid.innerHTML = `<p class="section-sub">Add a free Pexels API key in Settings (gear icon) to browse Pexels directly, or switch to MotionBGs / DesktopHut / MoeWalls (no key needed).</p>`;
         return;
       }
-      const res = await fetch(`https://api.pexels.com/videos/search?query=${q}&per_page=24`, { headers: { Authorization: key } });
+      const res = await fetch(`https://api.pexels.com/videos/search?query=${q}&per_page=36&page=${page}`, { headers: { Authorization: key } });
       const json = await res.json();
       items = (json.videos || []).map((v) => {
         const files = (v.video_files || []).sort((a, b) => (b.width || 0) - (a.width || 0));
@@ -583,10 +695,11 @@ async function loadStockApiIntoExplore(provider) {
     } else {
       const key = (state.config.pixabayApiKey || "").trim();
       if (!key) {
+        state.exploreLoadingMore = false;
         grid.innerHTML = `<p class="section-sub">Add a free Pixabay API key in Settings (gear icon) to browse Pixabay directly, or switch to MotionBGs / DesktopHut / MoeWalls (no key needed).</p>`;
         return;
       }
-      const res = await fetch(`https://pixabay.com/api/videos/?key=${encodeURIComponent(key)}&q=${q}&per_page=24`);
+      const res = await fetch(`https://pixabay.com/api/videos/?key=${encodeURIComponent(key)}&q=${q}&per_page=36&page=${page}`);
       const json = await res.json();
       items = (json.hits || []).map((h) => {
         const lg = (h.videos && (h.videos.large || h.videos.medium)) || {};
@@ -604,10 +717,25 @@ async function loadStockApiIntoExplore(provider) {
         };
       });
     }
-    state.exploreItems = items;
+    if (version !== state.exploreFeedVersion) return;
+    state.exploreLoadingMore = false;
+    if (append) {
+      const added = mergeUniqueExploreItems(items);
+      if (added === 0) state.exploreHasMore = false;
+    } else {
+      state.exploreItems = items;
+      state.exploreHasMore = items.length > 0;
+    }
+    state.explorePagesLoaded = page;
+    state.exploreNextPage = page + 1;
     renderExploreGrid();
   } catch (err) {
-    grid.innerHTML = `<p class="section-sub">API error: ${escapeHtml(err.message)}</p>`;
+    state.exploreLoadingMore = false;
+    if (!append) {
+      grid.innerHTML = `<p class="section-sub">API error: ${escapeHtml(err.message)}</p>`;
+    } else {
+      renderExplorePagination(cardLists["exploreGrid"] ? cardLists["exploreGrid"].length : state.exploreItems.length);
+    }
   }
 }
 

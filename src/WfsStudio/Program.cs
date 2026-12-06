@@ -309,7 +309,9 @@ namespace WfsStudio
                     string source = MiniJson.GetString(msg, "source", "all");
                     string category = MiniJson.GetString(msg, "category", "trending");
                     string query = MiniJson.GetString(msg, "query", "");
-                    var items = await WallpaperFeedService.FetchFeedAsync(source, category, query);
+                    int page = MiniJson.GetInt(msg, "page", 1);
+                    int pageCount = MiniJson.GetInt(msg, "pageCount", 1);
+                    var items = await WallpaperFeedService.FetchFeedAsync(source, category, query, page, pageCount);
                     var arr = new List<object>();
                     foreach (var it in items) arr.Add(it.ToDict());
                     SendToUi("feedResult", new Dictionary<string, object>
@@ -318,6 +320,9 @@ namespace WfsStudio
                         { "source", source },
                         { "category", category },
                         { "query", query },
+                        { "page", Math.Max(1, page) },
+                        { "pageCount", Math.Max(1, pageCount) },
+                        { "hasMore", items.Count > 0 },
                         { "items", arr }
                     });
                     break;

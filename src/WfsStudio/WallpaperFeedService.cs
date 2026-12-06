@@ -47,6 +47,15 @@ namespace WfsStudio
         private const string UserAgent =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
+        static WallpaperFeedService()
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            }
+            catch { }
+        }
+
         private class CachedFeed
         {
             public DateTime ExpiresUtc;
@@ -57,12 +66,19 @@ namespace WfsStudio
         private static readonly Dictionary<string, CachedFeed> FeedCache =
             new Dictionary<string, CachedFeed>(StringComparer.OrdinalIgnoreCase);
 
-        public static async Task<List<RemoteWallpaperItem>> FetchFeedAsync(string source, string category, string query)
+        public static Task<List<RemoteWallpaperItem>> FetchFeedAsync(string source, string category, string query)
+        {
+            return FetchFeedAsync(source, category, query, 1, 1);
+        }
+
+        public static async Task<List<RemoteWallpaperItem>> FetchFeedAsync(string source, string category, string query, int startPage, int pageCount)
         {
             string src = (source ?? "all").ToLowerInvariant();
             string cat = (category ?? "trending").ToLowerInvariant();
             string q = Regex.Replace((query ?? "").Trim(), @"\s+", " ");
-            string cacheKey = src + "|" + cat + "|" + q.ToLowerInvariant();
+            int page = Math.Max(1, startPage);
+            int pages = Math.Max(1, Math.Min(5, pageCount));
+            string cacheKey = src + "|" + cat + "|" + q.ToLowerInvariant() + "|p" + page + "x" + pages;
 
             lock (CacheLock)
             {
@@ -74,11 +90,11 @@ namespace WfsStudio
             List<RemoteWallpaperItem> finalItems;
             if (!string.IsNullOrEmpty(q))
             {
-                finalItems = await SearchWithRelevanceAsync(src, q);
+                finalItems = await SearchWithRelevanceAsync(src, q, page, pages);
             }
             else
             {
-                finalItems = await FetchAllSourcesOnceAsync(src, cat, "");
+                finalItems = await FetchPagesRangeAsync(src, cat, "", page, pages);
             }
 
             if (finalItems.Count > 0 || !string.IsNullOrEmpty(q))
@@ -96,7 +112,24 @@ namespace WfsStudio
             return finalItems;
         }
 
-        private static async Task<List<RemoteWallpaperItem>> SearchWithRelevanceAsync(string src, string rawQuery)
+        private static async Task<List<RemoteWallpaperItem>> FetchPagesRangeAsync(string src, string cat, string q, int startPage, int pageCount)
+        {
+            var pageTasks = new List<Task<List<RemoteWallpaperItem>>>();
+            for (int p = startPage; p < startPage + pageCount; p++)
+            {
+                pageTasks.Add(FetchAllSourcesOnceAsync(src, cat, q, p));
+            }
+            var batches = await Task.WhenAll(pageTasks);
+            var combined = new List<RemoteWallpaperItem>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var batch in batches)
+            {
+                AddUniqueCandidates(combined, seen, batch);
+            }
+            return combined;
+        }
+
+        private static async Task<List<RemoteWallpaperItem>> SearchWithRelevanceAsync(string src, string rawQuery, int startPage = 1, int pageCount = 1)
         {
             var queriesToTry = BuildPrimarySearchQueries(rawQuery);
             var candidates = new List<RemoteWallpaperItem>();
@@ -104,21 +137,21 @@ namespace WfsStudio
 
             foreach (string qv in queriesToTry)
             {
-                var batch = await FetchAllSourcesOnceAsync(src, "search", qv);
+                var batch = await FetchPagesRangeAsync(src, "search", qv, startPage, pageCount);
                 AddUniqueCandidates(candidates, seen, batch);
             }
 
             var ranked = ScoreAndFilterCandidates(candidates, rawQuery);
 
             // If strict/compound queries found fewer than 3 strong matches (e.g. typo like "strom trouper"),
-            // expand with phonetic/transposition variants and re-rank against the original query.
-            if (ranked.Count < 3)
+            // expand with phonetic/transposition variants on page 1 and re-rank against the original query.
+            if (startPage == 1 && ranked.Count < 3)
             {
                 var fallbackQueries = BuildTypoRepairQueries(rawQuery);
                 foreach (string fq in fallbackQueries)
                 {
                     if (queriesToTry.Contains(fq)) continue;
-                    var batch = await FetchAllSourcesOnceAsync(src, "search", fq);
+                    var batch = await FetchPagesRangeAsync(src, "search", fq, 1, 1);
                     AddUniqueCandidates(candidates, seen, batch);
                 }
                 ranked = ScoreAndFilterCandidates(candidates, rawQuery);
@@ -366,15 +399,15 @@ namespace WfsStudio
             return d[n, m];
         }
 
-        private static async Task<List<RemoteWallpaperItem>> FetchAllSourcesOnceAsync(string src, string cat, string q)
+        private static async Task<List<RemoteWallpaperItem>> FetchAllSourcesOnceAsync(string src, string cat, string q, int page = 1)
         {
             var tasks = new List<Task<List<RemoteWallpaperItem>>>();
             if (src == "all" || src == "motionbgs")
-                tasks.Add(FetchMotionBgsSafeAsync(cat, q));
+                tasks.Add(FetchMotionBgsSafeAsync(cat, q, page));
             if (src == "all" || src == "desktophut")
-                tasks.Add(FetchDesktopHutSafeAsync(cat, q));
+                tasks.Add(FetchDesktopHutSafeAsync(cat, q, page));
             if (src == "all" || src == "moewalls")
-                tasks.Add(FetchMoeWallsSafeAsync(cat, q));
+                tasks.Add(FetchMoeWallsSafeAsync(cat, q, page));
 
             var results = await Task.WhenAll(tasks);
             var merged = new List<RemoteWallpaperItem>();
@@ -457,18 +490,26 @@ namespace WfsStudio
             };
         }
 
-        private static async Task<List<RemoteWallpaperItem>> FetchMotionBgsSafeAsync(string category, string query)
+        private static async Task<List<RemoteWallpaperItem>> FetchMotionBgsSafeAsync(string category, string query, int page = 1)
         {
             var items = new List<RemoteWallpaperItem>();
             try
             {
-                string url = "https://motionbgs.com/";
+                int p = Math.Max(1, page);
+                string url = p > 1 ? "https://motionbgs.com/" + p + "/" : "https://motionbgs.com/";
                 if (!string.IsNullOrEmpty(query))
-                    url = "https://motionbgs.com/search?q=" + Uri.EscapeDataString(query);
+                {
+                    url = "https://motionbgs.com/search?q=" + Uri.EscapeDataString(query) + (p > 1 ? "&page=" + p : "");
+                }
                 else if (category == "4k")
-                    url = "https://motionbgs.com/4k/";
+                {
+                    url = p > 1 ? "https://motionbgs.com/4k/" + p + "/" : "https://motionbgs.com/4k/";
+                }
                 else if (category == "anime" || category == "nature" || category == "cyberpunk" || category == "abstract" || category == "gaming" || category == "space")
-                    url = "https://motionbgs.com/tag:" + Uri.EscapeDataString(category) + "/";
+                {
+                    string tag = Uri.EscapeDataString(category);
+                    url = p > 1 ? "https://motionbgs.com/tag:" + tag + "/" + p + "/" : "https://motionbgs.com/tag:" + tag + "/";
+                }
 
                 string html = await FetchHtmlAsync(url, 8000);
                 var rx = new Regex(
@@ -477,7 +518,7 @@ namespace WfsStudio
 
                 foreach (Match m in rx.Matches(html))
                 {
-                    if (items.Count >= 24) break;
+                    if (items.Count >= 60) break;
                     string rawTitle = CleanTitle(m.Groups[1].Value);
                     string slug = m.Groups[2].Value.Trim();
                     string id = m.Groups[3].Value;
@@ -507,18 +548,19 @@ namespace WfsStudio
             return items;
         }
 
-        private static async Task<List<RemoteWallpaperItem>> FetchDesktopHutSafeAsync(string category, string query)
+        private static async Task<List<RemoteWallpaperItem>> FetchDesktopHutSafeAsync(string category, string query, int page = 1)
         {
             var items = new List<RemoteWallpaperItem>();
             try
             {
+                int p = Math.Max(1, page);
                 string qTerm = !string.IsNullOrEmpty(query)
                     ? query
                     : (category != "trending" && category != "all" && category != "featured" ? category : "");
 
                 string url = string.IsNullOrEmpty(qTerm)
-                    ? "https://www.desktophut.com/"
-                    : "https://www.desktophut.com/search/" + Uri.EscapeDataString(qTerm);
+                    ? (p > 1 ? "https://www.desktophut.com/?page=" + p : "https://www.desktophut.com/")
+                    : ("https://www.desktophut.com/search/" + Uri.EscapeDataString(qTerm) + (p > 1 ? "?page=" + p : ""));
 
                 string html = await FetchHtmlAsync(url, 8000);
                 var blocks = Regex.Matches(
@@ -528,7 +570,7 @@ namespace WfsStudio
 
                 foreach (Match b in blocks)
                 {
-                    if (items.Count >= 24) break;
+                    if (items.Count >= 60) break;
                     string chunk = b.Value;
                     string href = b.Groups[1].Value;
                     string title = CleanTitle(StripTags(b.Groups[2].Value));
@@ -564,23 +606,37 @@ namespace WfsStudio
             return items;
         }
 
-        private static async Task<List<RemoteWallpaperItem>> FetchMoeWallsSafeAsync(string category, string query)
+        private static async Task<List<RemoteWallpaperItem>> FetchMoeWallsSafeAsync(string category, string query, int page = 1)
         {
             var items = new List<RemoteWallpaperItem>();
             try
             {
-                string url = "https://moewalls.com/";
+                int p = Math.Max(1, page);
+                string url;
                 if (!string.IsNullOrEmpty(query))
-                    url = "https://moewalls.com/?s=" + Uri.EscapeDataString(query);
+                {
+                    url = p > 1
+                        ? "https://moewalls.com/page/" + p + "/?s=" + Uri.EscapeDataString(query)
+                        : "https://moewalls.com/?s=" + Uri.EscapeDataString(query);
+                }
                 else if (category == "anime" || category == "nature" || category == "abstract" || category == "cyberpunk" || category == "gaming" || category == "space")
-                    url = "https://moewalls.com/category/" + Uri.EscapeDataString(category) + "/";
+                {
+                    string catSlug = Uri.EscapeDataString(category);
+                    url = p > 1
+                        ? "https://moewalls.com/category/" + catSlug + "/page/" + p + "/"
+                        : "https://moewalls.com/category/" + catSlug + "/";
+                }
+                else
+                {
+                    url = p > 1 ? "https://moewalls.com/page/" + p + "/" : "https://moewalls.com/";
+                }
 
                 string html = await FetchHtmlAsync(url, 8000);
                 var articles = Regex.Matches(html, @"<article[^>]*class=[""']([^""']+)[""'][^>]*>[\s\S]*?</article>", RegexOptions.IgnoreCase);
 
                 foreach (Match art in articles)
                 {
-                    if (items.Count >= 18) break;
+                    if (items.Count >= 60) break;
                     string cls = art.Groups[1].Value;
                     string chunk = art.Value;
 

@@ -148,24 +148,25 @@ if ($null -ne $cargoCmd) { $cargoBin = $cargoCmd.Source }
 if (Test-Path $cargoBin) {
     $env:Path = (Split-Path -Parent $cargoBin) + ";" + $env:Path
     $hasMsvc = $null -ne (Get-Command link.exe -ErrorAction SilentlyContinue) -or (Test-Path "C:\Program Files (x86)\Microsoft Visual Studio\2022")
-    $toolchainArg = @()
+    $prevToolchain = $env:RUSTUP_TOOLCHAIN
     if (-not $hasMsvc -and (Test-Path $rustupBin)) {
         $toolchains = & $rustupBin toolchain list 2>$null
         if ($toolchains -match "stable-x86_64-pc-windows-gnu") {
-            $toolchainArg = @("+stable-x86_64-pc-windows-gnu")
+            $env:RUSTUP_TOOLCHAIN = "stable-x86_64-pc-windows-gnu"
         }
     }
 
     Write-Host "==> Running cargo check, clippy & cargo test..." -ForegroundColor Cyan
     Push-Location $root
     try {
-        & $cargoBin @toolchainArg check --all-targets --offline
+        & $cargoBin check --all-targets --offline
         if ($LASTEXITCODE -ne 0) { throw "cargo check failed" }
-        & $cargoBin @toolchainArg clippy --all-targets --offline
+        & $cargoBin clippy --all-targets --offline
         if ($LASTEXITCODE -ne 0) { throw "cargo clippy failed" }
-        & $cargoBin @toolchainArg test --offline
+        & $cargoBin test --offline
         if ($LASTEXITCODE -ne 0) { throw "cargo test failed" }
     } finally {
+        $env:RUSTUP_TOOLCHAIN = $prevToolchain
         Pop-Location
     }
 } else {

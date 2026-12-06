@@ -79,11 +79,11 @@ try {
         } else {
             $env:Path = (Split-Path -Parent $cargoBin) + ";" + $env:Path
             $hasMsvc = $null -ne (Get-Command link.exe -ErrorAction SilentlyContinue) -or (Test-Path "C:\Program Files (x86)\Microsoft Visual Studio\2022")
-            $toolchainArg = @()
+            $prevToolchain = $env:RUSTUP_TOOLCHAIN
             if (-not $hasMsvc -and (Test-Path $rustupBin)) {
                 $toolchains = & $rustupBin toolchain list 2>$null
                 if ($toolchains -match "stable-x86_64-pc-windows-gnu") {
-                    $toolchainArg = @("+stable-x86_64-pc-windows-gnu")
+                    $env:RUSTUP_TOOLCHAIN = "stable-x86_64-pc-windows-gnu"
                     Write-Host "==> Using stable-x86_64-pc-windows-gnu toolchain (MSVC Build Tools not detected)..." -ForegroundColor DarkCyan
                 }
             }
@@ -94,15 +94,16 @@ try {
                 if ($Offline) { $cargoFlags += "--offline" }
                 if ($Clippy) {
                     Write-Host "==> Running cargo clippy..." -ForegroundColor Cyan
-                    & $cargoBin @toolchainArg clippy --all-targets @cargoFlags
+                    & $cargoBin clippy --all-targets @cargoFlags
                     if ($LASTEXITCODE -ne 0) { throw "cargo clippy failed." }
                 }
                 Write-Host "==> Building Rust background engine (WFS-LiveWallpaper.exe)..." -ForegroundColor Cyan
-                & $cargoBin @toolchainArg build --release --bin WFS-LiveWallpaper @cargoFlags
+                & $cargoBin build --release --bin WFS-LiveWallpaper @cargoFlags
                 if ($LASTEXITCODE -ne 0) { throw "cargo build failed." }
                 Copy-Item -Force (Join-Path $root "target\release\WFS-LiveWallpaper.exe") (Join-Path $stage "WFS-LiveWallpaper.exe")
                 Write-Host "    Compiled fresh WFS-LiveWallpaper.exe" -ForegroundColor Green
             } finally {
+                $env:RUSTUP_TOOLCHAIN = $prevToolchain
                 Pop-Location
             }
         }
