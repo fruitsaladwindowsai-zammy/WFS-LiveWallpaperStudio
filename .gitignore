@@ -1,5 +1,6 @@
 target/
 dist/
+release/
 vendor/
 *.exe
 *.pdb

@@ -24,7 +24,8 @@ $requiredFiles = @(
     "src\WfsStudio\Program.cs",
     "src\WfsStudio\ui\index.html",
     "src\WfsStudio\ui\styles.css",
-    "src\WfsStudio\ui\app.js"
+    "src\WfsStudio\ui\app.js",
+    "src\WfsInstaller\Program.cs"
 )
 foreach ($rel in $requiredFiles) {
     $full = Join-Path $root $rel
@@ -178,4 +179,26 @@ if (Test-Path $cargoBin) {
     }
 } else {
     Write-Warning "Rust/Cargo not installed; skipped cargo check/clippy/test."
+}
+
+$setupExe = Join-Path $root "release\WFS-LiveWallpaper-Setup.exe"
+if (Test-Path $setupExe) {
+    Write-Host "==> Testing standalone Setup.exe silent install & uninstall..." -ForegroundColor Cyan
+    $sandboxInstall = Join-Path $env:TEMP ("wfs_install_test_" + [Guid]::NewGuid().ToString("N"))
+    try {
+        $instProc = Start-Process -FilePath $setupExe -ArgumentList @("--silent", "--no-registry", "--no-launch", "--no-desktop", "--no-startup", "--no-stop", "`"--install-dir=$sandboxInstall`"") -Wait -PassThru
+        if ($instProc.ExitCode -ne 0) { throw "Silent install exited with $($instProc.ExitCode)" }
+        foreach ($expected in @("WFS-LiveWallpaper.exe", "WfsStudio.exe", "WFS-LiveWallpaper-Uninstall.exe", "WebView2Loader.dll", "ui\index.html")) {
+            $p = Join-Path $sandboxInstall $expected
+            if (-not (Test-Path $p)) { throw "Installed payload missing expected file: $expected" }
+        }
+        $uninstProc = Start-Process -FilePath $setupExe -ArgumentList @("--uninstall", "--silent", "--no-registry", "--no-stop", "`"--install-dir=$sandboxInstall`"") -Wait -PassThru
+        if ($uninstProc.ExitCode -ne 0) { throw "Silent uninstall exited with $($uninstProc.ExitCode)" }
+        if (Test-Path (Join-Path $sandboxInstall "WfsStudio.exe")) {
+            throw "Silent uninstall left WfsStudio.exe behind"
+        }
+        Write-Host "    Setup.exe silent install & uninstall round-trip PASSED" -ForegroundColor Green
+    } finally {
+        if (Test-Path $sandboxInstall) { Remove-Item $sandboxInstall -Recurse -Force -ErrorAction SilentlyContinue }
+    }
 }

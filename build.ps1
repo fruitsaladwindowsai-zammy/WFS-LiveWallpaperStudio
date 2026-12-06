@@ -1,94 +1,174 @@
 param(
     [switch]$SkipRust,
-    [switch]$Clippy
+    [switch]$Clippy,
+    [switch]$SkipInstaller,
+    [switch]$Offline
 )
 
 $ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $dist = Join-Path $root "dist"
+$releaseDir = Join-Path $root "release"
+$stage = Join-Path $env:TEMP ("wfs_stage_" + [Guid]::NewGuid().ToString("N"))
+
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
+New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
-Write-Host "==> Building WfsStudio (WebView2 Manager UI)..." -ForegroundColor Cyan
-$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-if (-not (Test-Path $csc)) {
-    throw "csc.exe not found at $csc"
-}
+try {
+    $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+    if (-not (Test-Path $csc)) {
+        throw "csc.exe not found at $csc"
+    }
 
-$wvLib = Join-Path $root "vendor\webview2\pkg\lib\net462"
-$wvNative = Join-Path $root "vendor\webview2\pkg\runtimes\win-x64\native\WebView2Loader.dll"
-$wvCore = Join-Path $wvLib "Microsoft.Web.WebView2.Core.dll"
-$wvWinForms = Join-Path $wvLib "Microsoft.Web.WebView2.WinForms.dll"
+    $wvPkg = Join-Path $root "vendor\webview2\pkg"
+    $wvLib = Join-Path $wvPkg "lib\net462"
+    $wvNative = Join-Path $wvPkg "runtimes\win-x64\native\WebView2Loader.dll"
+    $wvCore = Join-Path $wvLib "Microsoft.Web.WebView2.Core.dll"
+    $wvWinForms = Join-Path $wvLib "Microsoft.Web.WebView2.WinForms.dll"
 
-if (-not (Test-Path $wvCore) -or -not (Test-Path $wvWinForms) -or -not (Test-Path $wvNative)) {
-    throw "WebView2 SDK assemblies missing under vendor\webview2\pkg. Run NuGet fetch first."
-}
+    if (-not (Test-Path $wvCore) -or -not (Test-Path $wvWinForms) -or -not (Test-Path $wvNative)) {
+        Write-Host "==> Fetching Microsoft.Web.WebView2 NuGet package into vendor\webview2..." -ForegroundColor Cyan
+        $wvRoot = Join-Path $root "vendor\webview2"
+        New-Item -ItemType Directory -Force -Path $wvRoot | Out-Null
+        $nupkg = Join-Path $wvRoot "webview2.nupkg"
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2" -OutFile $nupkg -UseBasicParsing
+        if (Test-Path $wvPkg) { Remove-Item $wvPkg -Recurse -Force }
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($nupkg, $wvPkg)
+    }
 
-$studioExe = Join-Path $dist "WfsStudio.exe"
-& $csc -nologo -platform:x64 -target:winexe -optimize+ `
-    -out:$studioExe `
-    -reference:System.dll `
-    -reference:System.Drawing.dll `
-    -reference:System.Windows.Forms.dll `
-    -reference:System.IO.Compression.dll `
-    -reference:System.IO.Compression.FileSystem.dll `
-    -reference:$wvCore `
-    -reference:$wvWinForms `
-    (Join-Path $root "src\Common\MiniJson.cs") `
-    (Join-Path $root "src\Common\AppConfig.cs") `
-    (Join-Path $root "src\Common\IpcProtocol.cs") `
-    (Join-Path $root "src\WfsStudio\WallpaperFeedService.cs") `
-    (Join-Path $root "src\WfsStudio\Program.cs")
+    Write-Host "==> Building WfsStudio (WebView2 Manager UI)..." -ForegroundColor Cyan
+    $stageStudioExe = Join-Path $stage "WfsStudio.exe"
+    & $csc -nologo -platform:x64 -target:winexe -optimize+ `
+        -out:$stageStudioExe `
+        -reference:System.dll `
+        -reference:System.Drawing.dll `
+        -reference:System.Windows.Forms.dll `
+        -reference:System.IO.Compression.dll `
+        -reference:System.IO.Compression.FileSystem.dll `
+        -reference:$wvCore `
+        -reference:$wvWinForms `
+        (Join-Path $root "src\Common\MiniJson.cs") `
+        (Join-Path $root "src\Common\AppConfig.cs") `
+        (Join-Path $root "src\Common\IpcProtocol.cs") `
+        (Join-Path $root "src\WfsStudio\WallpaperFeedService.cs") `
+        (Join-Path $root "src\WfsStudio\Program.cs")
 
-if ($LASTEXITCODE -ne 0) {
-    throw "WfsStudio compilation failed."
-}
+    if ($LASTEXITCODE -ne 0) {
+        throw "WfsStudio compilation failed."
+    }
 
-Copy-Item -Force $wvCore $dist
-Copy-Item -Force $wvWinForms $dist
-Copy-Item -Force $wvNative $dist
+    Copy-Item -Force $wvCore $stage
+    Copy-Item -Force $wvWinForms $stage
+    Copy-Item -Force $wvNative $stage
 
-$uiDest = Join-Path $dist "ui"
-if (Test-Path $uiDest) { Remove-Item $uiDest -Recurse -Force }
-Copy-Item -Recurse -Force (Join-Path $root "src\WfsStudio\ui") $uiDest
+    $stageUi = Join-Path $stage "ui"
+    Copy-Item -Recurse -Force (Join-Path $root "src\WfsStudio\ui") $stageUi
+    Write-Host "    Compiled fresh WfsStudio.exe" -ForegroundColor Green
 
-Write-Host "    Built $studioExe" -ForegroundColor Green
+    if (-not $SkipRust) {
+        $cargoBin = Join-Path $env:USERPROFILE ".cargo\bin\cargo.exe"
+        $rustupBin = Join-Path $env:USERPROFILE ".cargo\bin\rustup.exe"
+        $cargoCmd = Get-Command cargo -ErrorAction SilentlyContinue
+        if ($null -ne $cargoCmd) { $cargoBin = $cargoCmd.Source }
 
-if (-not $SkipRust) {
-    $cargoBin = Join-Path $env:USERPROFILE ".cargo\bin\cargo.exe"
-    $rustupBin = Join-Path $env:USERPROFILE ".cargo\bin\rustup.exe"
-    $cargoCmd = Get-Command cargo -ErrorAction SilentlyContinue
-    if ($null -ne $cargoCmd) { $cargoBin = $cargoCmd.Source }
-
-    if (-not (Test-Path $cargoBin)) {
-        Write-Warning "Rust/Cargo is not installed on this machine yet. Skipping native Rust engine binary build."
-    } else {
-        $env:Path = (Split-Path -Parent $cargoBin) + ";" + $env:Path
-        $hasMsvc = $null -ne (Get-Command link.exe -ErrorAction SilentlyContinue) -or (Test-Path "C:\Program Files (x86)\Microsoft Visual Studio\2022")
-        $toolchainArg = @()
-        if (-not $hasMsvc -and (Test-Path $rustupBin)) {
-            $toolchains = & $rustupBin toolchain list 2>$null
-            if ($toolchains -match "stable-x86_64-pc-windows-gnu") {
-                $toolchainArg = @("+stable-x86_64-pc-windows-gnu")
-                Write-Host "==> Using stable-x86_64-pc-windows-gnu toolchain (MSVC Build Tools not detected)..." -ForegroundColor DarkCyan
+        if (-not (Test-Path $cargoBin)) {
+            Write-Warning "Rust/Cargo is not installed on this machine yet. Skipping native Rust engine binary build."
+        } else {
+            $env:Path = (Split-Path -Parent $cargoBin) + ";" + $env:Path
+            $hasMsvc = $null -ne (Get-Command link.exe -ErrorAction SilentlyContinue) -or (Test-Path "C:\Program Files (x86)\Microsoft Visual Studio\2022")
+            $toolchainArg = @()
+            if (-not $hasMsvc -and (Test-Path $rustupBin)) {
+                $toolchains = & $rustupBin toolchain list 2>$null
+                if ($toolchains -match "stable-x86_64-pc-windows-gnu") {
+                    $toolchainArg = @("+stable-x86_64-pc-windows-gnu")
+                    Write-Host "==> Using stable-x86_64-pc-windows-gnu toolchain (MSVC Build Tools not detected)..." -ForegroundColor DarkCyan
+                }
             }
-        }
 
-        Push-Location $root
-        try {
-            if ($Clippy) {
-                Write-Host "==> Running cargo clippy..." -ForegroundColor Cyan
-                & $cargoBin @toolchainArg clippy --all-targets
-                if ($LASTEXITCODE -ne 0) { throw "cargo clippy failed." }
+            Push-Location $root
+            try {
+                $cargoFlags = @()
+                if ($Offline) { $cargoFlags += "--offline" }
+                if ($Clippy) {
+                    Write-Host "==> Running cargo clippy..." -ForegroundColor Cyan
+                    & $cargoBin @toolchainArg clippy --all-targets @cargoFlags
+                    if ($LASTEXITCODE -ne 0) { throw "cargo clippy failed." }
+                }
+                Write-Host "==> Building Rust background engine (WFS-LiveWallpaper.exe)..." -ForegroundColor Cyan
+                & $cargoBin @toolchainArg build --release --bin WFS-LiveWallpaper @cargoFlags
+                if ($LASTEXITCODE -ne 0) { throw "cargo build failed." }
+                Copy-Item -Force (Join-Path $root "target\release\WFS-LiveWallpaper.exe") (Join-Path $stage "WFS-LiveWallpaper.exe")
+                Write-Host "    Compiled fresh WFS-LiveWallpaper.exe" -ForegroundColor Green
+            } finally {
+                Pop-Location
             }
-            Write-Host "==> Building Rust background engine (WFS-LiveWallpaper.exe)..." -ForegroundColor Cyan
-            & $cargoBin @toolchainArg build --release --bin WFS-LiveWallpaper
-            if ($LASTEXITCODE -ne 0) { throw "cargo build failed." }
-            Copy-Item -Force (Join-Path $root "target\release\WFS-LiveWallpaper.exe") (Join-Path $dist "WFS-LiveWallpaper.exe")
-            Write-Host "    Built $(Join-Path $dist 'WFS-LiveWallpaper.exe')" -ForegroundColor Green
-        } finally {
-            Pop-Location
         }
     }
-}
 
-Write-Host "==> Build finished. Output directory: $dist" -ForegroundColor Cyan
+    # Sync staged files to dist/ cleanly, warning rather than failing if an already-running copy holds a lock
+    foreach ($item in Get-ChildItem $stage) {
+        $destPath = Join-Path $dist $item.Name
+        try {
+            if ($item.PSIsContainer) {
+                if (Test-Path $destPath) { Remove-Item $destPath -Recurse -Force -ErrorAction Stop }
+                Copy-Item -Recurse -Force $item.FullName $destPath -ErrorAction Stop
+            } else {
+                Copy-Item -Force $item.FullName $destPath -ErrorAction Stop
+            }
+        } catch {
+            Write-Warning "Could not update '$destPath' because it is currently running; staged latest build cleanly in release\."
+        }
+    }
+
+    if (-not $SkipInstaller) {
+        $stageEngineExe = Join-Path $stage "WFS-LiveWallpaper.exe"
+        if (-not (Test-Path $stageEngineExe)) {
+            $fallbackEngine = Join-Path $dist "WFS-LiveWallpaper.exe"
+            if (Test-Path $fallbackEngine) {
+                Copy-Item -Force $fallbackEngine $stageEngineExe
+            } else {
+                throw "Cannot build installer: missing WFS-LiveWallpaper.exe"
+            }
+        }
+
+        Write-Host "==> Packaging portable archive & standalone Setup installer..." -ForegroundColor Cyan
+        New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
+
+        $portableZip = Join-Path $releaseDir "WFS-LiveWallpaper-Portable.zip"
+        if (Test-Path $portableZip) { Remove-Item $portableZip -Force }
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [System.IO.Compression.ZipFile]::CreateFromDirectory(
+            $stage,
+            $portableZip,
+            [System.IO.Compression.CompressionLevel]::Optimal,
+            $false)
+
+        $setupExe = Join-Path $releaseDir "WFS-LiveWallpaper-Setup.exe"
+        if (Test-Path $setupExe) { Remove-Item $setupExe -Force }
+
+        $resArg = "-resource:$portableZip,WfsPayload.zip"
+        & $csc -nologo -platform:x64 -target:winexe -optimize+ `
+            -out:$setupExe `
+            -reference:System.dll `
+            -reference:System.Drawing.dll `
+            -reference:System.Windows.Forms.dll `
+            -reference:System.IO.Compression.dll `
+            -reference:System.IO.Compression.FileSystem.dll `
+            $resArg `
+            (Join-Path $root "src\WfsInstaller\Program.cs")
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "Installer compilation failed."
+        }
+
+        Write-Host "    Built $portableZip ($([Math]::Round((Get-Item $portableZip).Length / 1KB)) KB)" -ForegroundColor Green
+        Write-Host "    Built $setupExe ($([Math]::Round((Get-Item $setupExe).Length / 1KB)) KB)" -ForegroundColor Green
+    }
+
+    Write-Host "==> Build finished. Dist: $dist | Release: $releaseDir" -ForegroundColor Cyan
+} finally {
+    if (Test-Path $stage) { Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue }
+}

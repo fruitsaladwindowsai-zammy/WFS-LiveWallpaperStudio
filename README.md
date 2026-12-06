@@ -9,13 +9,45 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio/releases/latest">
+    <img src="https://img.shields.io/badge/Download-WFS--LiveWallpaper--Setup.exe-00f5d4?style=for-the-badge&logo=windows&logoColor=0b0e17" alt="Download Windows Installer" />
+  </a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20(incl.%2024H2%2B)-0f172a?style=flat-square&logo=windows&logoColor=00f5d4" alt="Platform: Windows 10 / 11" />
   <img src="https://img.shields.io/badge/engine-Rust%20%2B%20Media%20Foundation%20DX11-f74c00?style=flat-square&logo=rust&logoColor=white" alt="Rust + Media Foundation DX11" />
+  <img src="https://img.shields.io/badge/installer%20size-~562%20KB%20(Zero%20Bloat)-38bdf8?style=flat-square" alt="Installer Size ~562 KB" />
   <img src="https://img.shields.io/badge/background%20RAM-~98%20MB%20Private-10b981?style=flat-square" alt="Background RAM ~98 MB" />
   <img src="https://img.shields.io/badge/idle%20UI%20tax-0%20MB%20(Unloads%20on%20Close)-00a8e8?style=flat-square" alt="0 MB UI Tax When Closed" />
   <img src="https://img.shields.io/badge/lock%20screen-WinRT%20Snapshot%20Sync-a855f7?style=flat-square" alt="Lock Screen Snapshot Sync" />
   <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="License: MIT" />
 </p>
+
+---
+
+## Install in 10 Seconds (Zero Coding Needed!)
+
+Just want cool moving wallpapers without touching a single line of code or terminal command? We got you:
+
+1. **Download [`WFS-LiveWallpaper-Setup.exe`](https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio/releases/latest)** *(under `~600 KB` — smaller than a single PNG meme!)*.
+2. **Double-click `WFS-LiveWallpaper-Setup.exe`.**
+   > *If Windows SmartScreen pops up **"Windows protected your PC"**, click **More info → Run anyway** (standard warning for fresh open-source indie apps that don't pay yearly EV code-signing fees).*
+3. **Click `Install WFS LiveWallpaper`:**
+   - **No Administrator password required** — installs cleanly into your user folder (`%LocalAppData%\Programs\WFS LiveWallpaper`).
+   - Adds **Start Menu** & **Desktop** shortcuts (`WFS LiveWallpaper Studio`).
+   - Optional auto-start on Windows sign-in (`WFS-LiveWallpaper.exe` runs silently in your tray at `~98 MB`).
+   - Registers cleanly in **Windows Settings → Apps → Installed Apps** for normal 1-click uninstall whenever you want (your downloaded wallpapers stay safe unless you opt to delete them).
+4. **Pick a wallpaper, hit Apply, and close the Studio window (`X`)!** Your wallpaper keeps playing smoothly behind icons while Studio UI drops to **0 MB RAM**.
+
+<details>
+<summary><strong>Prefer Zero Installation? Use the Portable ZIP</strong></summary>
+
+1. Download **`WFS-LiveWallpaper-Portable.zip`** from [GitHub Releases](https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio/releases/latest).
+2. Right-click → **Extract All...** anywhere (USB drive, `Downloads`, Desktop).
+3. Double-click **`WfsStudio.exe`**. Done!
+
+</details>
 
 ---
 
@@ -158,13 +190,17 @@ Windows locks `LogonUI.exe` inside a secure desktop session where third-party li
 - **Rust toolchain** (`stable-x86_64-pc-windows-msvc` or self-contained `stable-x86_64-pc-windows-gnu` — [build.ps1](build.ps1) detects both automatically).
 - **.NET Framework 4.x (`csc.exe`)** *(built into Windows)* + bundled WebView2 assemblies under `vendor/webview2/`.
 
-### Build Everything
+### Build Everything (Including `Setup.exe`)
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -Clippy
 ```
-This compiles both halves cleanly into `dist/`:
+This compiles and packages:
 - `dist\WFS-LiveWallpaper.exe` — Native Rust + Direct3D 11 background engine
 - `dist\WfsStudio.exe` — On-demand Glass Studio UI + WebView2 runtime bindings (`dist\ui\`)
+- `release\WFS-LiveWallpaper-Setup.exe` — Standalone 1-click Windows GUI Setup & Uninstaller (`~562 KB`)
+- `release\WFS-LiveWallpaper-Portable.zip` — Extract-anywhere portable bundle
+
+> **Maintainer Release Tip:** Push a version tag like `git tag v1.0.0 && git push origin v1.0.0` (or run the **Build & Publish Windows Release** workflow in GitHub Actions) to auto-publish `WFS-LiveWallpaper-Setup.exe`, `WFS-LiveWallpaper-Portable.zip`, and `SHA256SUMS.txt` on GitHub Releases!
 
 ### Run Tests & Launch
 ```powershell
@@ -192,6 +228,8 @@ Want the nerd-level details (D3D11 shared texture pipelines, Win11 `Progman` Z-o
 | [src/lock_screen.rs](src/lock_screen.rs) | WinRT `LockScreen::SetImageFileAsync` snapshot extractor & sync |
 | [src/ipc.rs](src/ipc.rs) | Lock-free status cache + Named-Pipe & loopback TCP server |
 | [src/WfsStudio/Program.cs](src/WfsStudio/Program.cs) | On-demand WebView2 Studio host, `.zip`/`.mlw` magic-byte unpacker & native wallpaper aggregator |
+| [src/WfsInstaller/Program.cs](src/WfsInstaller/Program.cs) | Standalone dark-themed GUI Setup `.exe` & uninstaller with Start Menu/Desktop shortcuts |
+| [.github/workflows/release.yml](.github/workflows/release.yml) | Automated Windows release workflow publishing `Setup.exe`, Portable ZIP & checksums |
 | [LICENSE](LICENSE) | MIT License |
 
 ---
