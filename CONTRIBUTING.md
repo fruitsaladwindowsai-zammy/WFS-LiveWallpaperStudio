@@ -71,24 +71,35 @@ powershell -ExecutionPolicy Bypass -File .\run.ps1
 
 ---
 
-## Installing & Managing via NuGet & Winget
-
-### NuGet Package Manager
-WFS LiveWallpaper core utilities and engine wrappers can be referenced or packaged for .NET projects:
-```powershell
-# Install NuGet package (if published to nuget.org)
-dotnet add package WFS-LiveWallpaper --version 1.0.0
-```
-*(For local development, NuGet packages are restored from `vendor/` or local package feeds.)*
+## Installing, Packaging & Testing via NuGet & Winget
 
 ### Windows Package Manager (`winget`)
-You can install WFS LiveWallpaper locally or via the Windows Package Manager manifest:
-```powershell
-# Install WFS LiveWallpaper using winget (once published to the official winget-pkgs repository)
-winget install HAZK.WFS-LiveWallpaper
+Manifest location: [`manifests/wfs-live-wallpaper.yaml`](manifests/wfs-live-wallpaper.yaml)
 
-# Or install locally from your built installer manifest:
+```powershell
+# Validate WinGet manifest schema & SHA-256
+winget validate --manifest .\manifests\wfs-live-wallpaper.yaml
+
+# Enable local manifest testing (once) & install locally
+winget settings --enable LocalManifestFiles
 winget install --manifest .\manifests\wfs-live-wallpaper.yaml
+
+# End-user install (once published in winget-pkgs)
+winget install --id HAZK.WFS-LiveWallpaper -e
+winget upgrade --id HAZK.WFS-LiveWallpaper
+winget uninstall --id HAZK.WFS-LiveWallpaper
+```
+
+### NuGet / `.NET` Package Manager
+Nuspec location: [`manifests/WFS-LiveWallpaper.nuspec`](manifests/WFS-LiveWallpaper.nuspec)
+
+```powershell
+# Pack built dist\ binaries into a .nupkg archive
+nuget pack manifests\WFS-LiveWallpaper.nuspec -OutputDirectory .\release
+
+# Install from local package folder or configured NuGet feed
+nuget install WFS-LiveWallpaper -Version 1.0.0 -Source .\release -OutputDirectory C:\Tools\WFS
+dotnet add package WFS-LiveWallpaper --version 1.0.0
 ```
 
 ---

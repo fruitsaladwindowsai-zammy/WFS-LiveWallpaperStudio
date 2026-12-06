@@ -4,12 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WFS LiveWallpaper Studio</title>
+  <link rel="icon" type="image/svg+xml" href="wfs-logo.svg" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <!-- FLOATING WALLPER-STYLE TOP BAR -->
   <header class="floating-topbar">
     <div class="topbar-left">
+      <button class="brand-badge-btn" title="WFS LiveWallpaper Studio" onclick="switchView('home')">
+        <img src="wfs-logo.svg" alt="WFS" class="brand-mark-img" />
+      </button>
       <button id="btnEnginePill" class="glass-pill status-pill" title="Click to Start or Pause/Resume Engine">
         <span class="status-dot offline" id="statusDot"></span>
         <span id="statusLabel">Engine</span>

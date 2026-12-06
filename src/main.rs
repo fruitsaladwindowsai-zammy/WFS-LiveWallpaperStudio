@@ -580,10 +580,13 @@ fn register_classes(hinst: windows::Win32::Foundation::HINSTANCE) {
     unsafe {
         let black_brush: HBRUSH = CreateSolidBrush(windows::Win32::Foundation::COLORREF(0));
 
+        let (brand_icon, _) = crate::tray::load_brand_hicon(32);
         let wc_ctrl = WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
             lpfnWndProc: Some(controller_wnd_proc),
             hInstance: hinst,
+            hIcon: brand_icon,
+            hIconSm: brand_icon,
             lpszClassName: w!("WfsControllerWnd"),
             ..Default::default()
         };

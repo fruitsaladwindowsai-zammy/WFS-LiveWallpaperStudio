@@ -45,6 +45,28 @@ html, body {
   pointer-events: auto;
 }
 
+.brand-badge-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--glass);
+  backdrop-filter: blur(20px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+  transition: transform 0.22s var(--spring), border-color 0.2s ease, box-shadow 0.25s ease;
+}
+.brand-badge-btn:hover {
+  transform: scale(1.08) rotate(-3deg);
+  border-color: rgba(0, 245, 212, 0.55);
+  box-shadow: 0 8px 26px rgba(0, 245, 212, 0.24);
+}
+.brand-mark-img { width: 28px; height: 28px; display: block; }
+
 .glass-pill, .glass-circle, .glass-segmented, .glass-icon-group, .glass-search {
   background: var(--glass);
   backdrop-filter: blur(24px) saturate(150%);

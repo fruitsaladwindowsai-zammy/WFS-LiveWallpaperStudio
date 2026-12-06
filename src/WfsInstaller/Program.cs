@@ -572,6 +572,7 @@ namespace WfsInstaller
             BackColor = Color.FromArgb(11, 14, 23);
             ForeColor = Color.FromArgb(241, 245, 249);
             Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             BuildUi();
         }
@@ -601,15 +602,54 @@ namespace WfsInstaller
                 }
             };
 
-            var logoBox = new Label
+            var logoBox = new Panel
             {
-                Text = "WFS",
-                TextAlign = ContentAlignment.MiddleCenter,
-                Font = new Font("Segoe UI", 14f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(0, 245, 212),
-                BackColor = Color.FromArgb(19, 32, 52),
-                Bounds = new Rectangle(24, 24, 62, 62),
-                BorderStyle = BorderStyle.FixedSingle
+                BackColor = Color.Transparent,
+                Bounds = new Rectangle(22, 22, 66, 66)
+            };
+            logoBox.Paint += (s, e) =>
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.HighQuality;
+                var rect = new RectangleF(3, 3, 60, 60);
+                using (var gp = new GraphicsPath())
+                {
+                    float d = 26f;
+                    gp.AddArc(rect.X, rect.Y, d, d, 180, 90);
+                    gp.AddArc(rect.Right - d, rect.Y, d, d, 270, 90);
+                    gp.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90);
+                    gp.AddArc(rect.X, rect.Bottom - d, d, d, 90, 90);
+                    gp.CloseFigure();
+                    using (var bg = new LinearGradientBrush(rect, Color.FromArgb(11, 16, 29), Color.FromArgb(19, 29, 52), 45f))
+                    using (var rim = new LinearGradientBrush(rect, Color.FromArgb(0, 245, 212), Color.FromArgb(168, 85, 247), 45f))
+                    using (var penRim = new Pen(rim, 2.2f))
+                    {
+                        e.Graphics.FillPath(bg, gp);
+                        e.Graphics.DrawPath(penRim, gp);
+                    }
+                }
+                using (var wBrush = new LinearGradientBrush(new PointF(10, 20), new PointF(46, 46),
+                    Color.FromArgb(0, 245, 212), Color.FromArgb(168, 85, 247)))
+                using (var wPen = new Pen(wBrush, 5.2f))
+                {
+                    wPen.StartCap = LineCap.Round;
+                    wPen.EndCap = LineCap.Round;
+                    wPen.LineJoin = LineJoin.Round;
+                    e.Graphics.DrawLines(wPen, new[]
+                    {
+                        new PointF(14, 23),
+                        new PointF(21, 44),
+                        new PointF(29, 30),
+                        new PointF(36, 44),
+                        new PointF(43, 23)
+                    });
+                }
+                e.Graphics.FillPolygon(Brushes.White, new[]
+                {
+                    new PointF(47, 25),
+                    new PointF(56, 33),
+                    new PointF(47, 41)
+                });
+                e.Graphics.FillEllipse(new SolidBrush(Color.FromArgb(16, 185, 129)), 49, 10, 7, 7);
             };
 
             var titleLbl = new Label

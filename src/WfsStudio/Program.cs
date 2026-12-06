@@ -47,6 +47,11 @@ namespace WfsStudio
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(9, 10, 13);
             ForeColor = Color.White;
+            try
+            {
+                Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            }
+            catch { }
 
             EnableDarkTitleBar();
 

@@ -39,9 +39,14 @@ try {
         [System.IO.Compression.ZipFile]::ExtractToDirectory($nupkg, $wvPkg)
     }
 
+    $brandIco = Join-Path $root "assets\wfs-brand.ico"
+    $iconSwitch = @()
+    if (Test-Path $brandIco) { $iconSwitch = @("-win32icon:$brandIco") }
+
     Write-Host "==> Building WfsStudio (WebView2 Manager UI)..." -ForegroundColor Cyan
     $stageStudioExe = Join-Path $stage "WfsStudio.exe"
     & $csc -nologo -platform:x64 -target:winexe -optimize+ `
+        @iconSwitch `
         -out:$stageStudioExe `
         -reference:System.dll `
         -reference:System.Drawing.dll `
@@ -100,7 +105,61 @@ try {
                 Write-Host "==> Building Rust background engine (WFS-LiveWallpaper.exe)..." -ForegroundColor Cyan
                 & $cargoBin build --release --bin WFS-LiveWallpaper @cargoFlags
                 if ($LASTEXITCODE -ne 0) { throw "cargo build failed." }
-                Copy-Item -Force (Join-Path $root "target\release\WFS-LiveWallpaper.exe") (Join-Path $stage "WFS-LiveWallpaper.exe")
+                $stageEnginePath = Join-Path $stage "WFS-LiveWallpaper.exe"
+                Copy-Item -Force (Join-Path $root "target\release\WFS-LiveWallpaper.exe") $stageEnginePath
+                if (Test-Path $brandIco) {
+                    try {
+                        Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+
+public static class PeIconStamper {
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    static extern IntPtr BeginUpdateResourceW(string pFileName, bool bDeleteExistingResources);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool UpdateResourceW(IntPtr hUpdate, IntPtr lpType, IntPtr lpName, ushort wLanguage, byte[] lpData, uint cbData);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool EndUpdateResourceW(IntPtr hUpdate, bool fDiscard);
+
+    public static void ApplyIco(string exePath, string icoPath) {
+        byte[] ico = File.ReadAllBytes(icoPath);
+        ushort count = BitConverter.ToUInt16(ico, 4);
+        IntPtr hUpd = BeginUpdateResourceW(exePath, false);
+        if (hUpd == IntPtr.Zero) return;
+        bool ok = false;
+        try {
+            using (var ms = new MemoryStream())
+            using (var bw = new BinaryWriter(ms)) {
+                bw.Write((ushort)0);
+                bw.Write((ushort)1);
+                bw.Write(count);
+                for (int i = 0; i < count; i++) {
+                    int off = 6 + i * 16;
+                    bw.Write(ico, off, 12);
+                    bw.Write((ushort)(i + 1));
+                    uint imgSize = BitConverter.ToUInt32(ico, off + 8);
+                    uint imgOff = BitConverter.ToUInt32(ico, off + 12);
+                    byte[] imgData = new byte[imgSize];
+                    Buffer.BlockCopy(ico, (int)imgOff, imgData, 0, (int)imgSize);
+                    if (!UpdateResourceW(hUpd, (IntPtr)3, (IntPtr)(i + 1), 0, imgData, imgSize)) return;
+                }
+                byte[] grp = ms.ToArray();
+                if (!UpdateResourceW(hUpd, (IntPtr)14, (IntPtr)1, 0, grp, (uint)grp.Length)) return;
+            }
+            ok = true;
+        } finally {
+            EndUpdateResourceW(hUpd, !ok);
+        }
+    }
+}
+'@ -ErrorAction SilentlyContinue
+                        [PeIconStamper]::ApplyIco($stageEnginePath, $brandIco)
+                        Write-Host "    Embedded custom WFS icon into WFS-LiveWallpaper.exe" -ForegroundColor Green
+                    } catch {
+                        Write-Warning "PE icon stamp skipped: $($_.Exception.Message)"
+                    }
+                }
                 Write-Host "    Compiled fresh WFS-LiveWallpaper.exe" -ForegroundColor Green
             } finally {
                 $env:RUSTUP_TOOLCHAIN = $prevToolchain
@@ -152,6 +211,7 @@ try {
 
         $resArg = "-resource:$portableZip,WfsPayload.zip"
         & $csc -nologo -platform:x64 -target:winexe -optimize+ `
+            @iconSwitch `
             -out:$setupExe `
             -reference:System.dll `
             -reference:System.Drawing.dll `
