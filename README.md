@@ -41,6 +41,33 @@ Just want cool moving wallpapers without touching a single line of code or termi
 4. **Pick a wallpaper, hit Apply, and close the Studio window (`X`)!** Your wallpaper keeps playing smoothly behind icons while Studio UI drops to **0 MB RAM**.
 
 <details>
+<summary><strong>📦 Install via Winget (Windows Package Manager)</strong></summary>
+
+```powershell
+# Install directly using winget:
+winget install HAZK.WFS-LiveWallpaper
+
+# Or install locally using repository manifest:
+winget install --manifest .\manifests\wfs-live-wallpaper.yaml
+```
+
+</details>
+
+<details>
+<summary><strong>⚡ Install via NuGet / .NET Package Manager</strong></summary>
+
+```powershell
+# Add to a .NET application project:
+dotnet add package WFS-LiveWallpaper --version 1.0.0
+
+# Or create a local NuGet package from the built binaries:
+# (requires building first with .\build.ps1)
+nuget pack manifests\WFS-LiveWallpaper.nuspec -OutputDirectory C:\Tools
+```
+
+</details>
+
+<details>
 <summary><strong>Prefer Zero Installation? Use the Portable ZIP</strong></summary>
 
 1. Download **`WFS-LiveWallpaper-Portable.zip`** from [GitHub Releases](https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio/releases/latest).
@@ -221,6 +248,7 @@ Want the nerd-level details (D3D11 shared texture pipelines, Win11 `Progman` Z-o
 | :--- | :--- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Deep dive into `IMFMediaEngineEx` + `IMFDXGIDeviceManager`, Win11 24H2+ `Progman` layering, IPC & Lock Screen sync |
 | [CONFIGURATION.md](CONFIGURATION.md) | Complete schemas for `config.json`, `library.json`, environment variables, and Named-Pipe (`\\.\pipe\WfsLiveWallpaperEngine_v1`) / TCP fallback (`127.0.0.1:47921`) |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Guidelines for contributions, local setup, coding standards, Winget & NuGet packaging |
 | [src/main.rs](src/main.rs) | Single-instance Win32 event loop, monitor orchestration, dim overlay, and Explorer restart recovery |
 | [src/media_engine.rs](src/media_engine.rs) | Hardware Direct3D 11 + Media Foundation playback surface |
 | [src/desktop_host.rs](src/desktop_host.rs) | Win10 `WorkerW` & Win11 24H2+ raised `Progman` desktop attachment |
@@ -238,7 +266,7 @@ Want the nerd-level details (D3D11 shared texture pipelines, Win11 `Progman` Z-o
 
 - **HAZK** ([@fruitsaladwindowsai-zammy](https://github.com/fruitsaladwindowsai-zammy)) — Creator & Maintainer (`fruitsaladzammywindowsai@gmail.com`)
 
-Contributions, bug reports, and pull requests are welcome! Open an issue or submit a PR against `master`.
+Contributions, bug reports, and pull requests are welcome! Please review our [Contributing Guidelines](CONTRIBUTING.md) before submitting an issue or pull request against `master`.
 
 ---
 

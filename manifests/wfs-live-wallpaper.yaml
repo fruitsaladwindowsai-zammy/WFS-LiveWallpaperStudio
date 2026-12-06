@@ -1,0 +1,15 @@
+Id: HAZK.WFS-LiveWallpaper
+Publisher: HAZK
+PackageName: WFS LiveWallpaper
+Description: Ultra-lightweight Windows native live wallpaper engine in Rust with Media Foundation + D3D11 hardware decode and zero-bloat WebView2 Studio.
+License: MIT
+Author: HAZK
+Homepage: https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio
+PackageVersion: 1.0.0
+Installers:
+  - Architecture: x64
+    InstallerType: exe
+    InstallerUrl: https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio/releases/download/v1.0.0/WFS-LiveWallpaper-Setup.exe
+    InstallerSha256: 56f5268b0dd4b08207f8a56dadcd23e7ba103f9572da2c0f5a397a5d5324ad04
+ManifestType: singleton
+ManifestVersion: 1.6.0

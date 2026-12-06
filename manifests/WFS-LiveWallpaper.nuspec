@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>WFS-LiveWallpaper</id>
+    <version>1.0.0</version>
+    <authors>HAZK</authors>
+    <owners>HAZK</owners>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <license type="expression">MIT</license>
+    <projectUrl>https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio</projectUrl>
+    <description>Ultra-lightweight Windows native live wallpaper engine in Rust with Media Foundation + D3D11 hardware decode and zero-bloat WebView2 Studio.</description>
+    <releaseNotes>Initial 1.0.0 release featuring Rust MF-DX11 background engine, Win11 24H2 Progman support, and on-demand WebView2 glass Studio.</releaseNotes>
+    <copyright>Copyright © 2026 HAZK</copyright>
+    <tags>live wallpaper rust d3d11 mediafoundation windows11</tags>
+  </metadata>
+  <files>
+    <!-- Run .\build.ps1 first to populate dist\ -->
+    <file src="..\dist\WFS-LiveWallpaper.exe" target="content\WFS-LiveWallpaper.exe" />
+    <file src="..\dist\WfsStudio.exe" target="content\WfsStudio.exe" />
+  </files>
+</package>

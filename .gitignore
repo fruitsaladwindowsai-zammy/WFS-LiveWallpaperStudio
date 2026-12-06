@@ -3,8 +3,11 @@ dist/
 release/
 vendor/
 .agents/
+.claude/
 .vscode/
+CLAUDE.md
 GEMINI.md
+skills-lock.json
 *.exe
 *.pdb
 *.nupkg
