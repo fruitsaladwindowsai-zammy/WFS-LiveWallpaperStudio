@@ -1,0 +1,7 @@
+target/
+dist/
+vendor/
+*.exe
+*.pdb
+*.nupkg
+.vs/

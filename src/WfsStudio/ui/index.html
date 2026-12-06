@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WFS LiveWallpaper Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- FLOATING WALLPER-STYLE TOP BAR -->
+  <header class="floating-topbar">
+    <div class="topbar-left">
+      <button id="btnEnginePill" class="glass-pill status-pill" title="Click to Start or Pause/Resume Engine">
+        <span class="status-dot offline" id="statusDot"></span>
+        <span id="statusLabel">Engine</span>
+      </button>
+    </div>
+
+    <div class="topbar-center">
+      <button id="btnSearchToggle" class="glass-circle" title="Search Wallpapers (Ctrl+K)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+      <div class="glass-segmented" id="navSegmented">
+        <div class="seg-indicator" id="segIndicator"></div>
+        <button class="seg-btn active" data-view="home">Home</button>
+        <button class="seg-btn" data-view="explore">Explore</button>
+        <button class="seg-btn" data-view="media">My Media</button>
+      </div>
+      <div class="glass-search hidden" id="searchBarWrap">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" style="opacity:0.65;flex-shrink:0"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="globalSearchInput" placeholder="Search wallpapers (e.g. storm trooper, anime, 4k)..." />
+        <button id="btnSearchClose" class="search-close">&times;</button>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="glass-icon-group">
+        <button id="btnOpenDisplays" class="icon-pill-btn" title="Displays &amp; Playback">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <button id="btnOpenImport" class="icon-pill-btn" title="Import Custom Video, .zip, .mlw or URL">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        </button>
+        <button id="btnOpenSettings" class="icon-pill-btn" title="Performance &amp; Settings">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="viewport">
+    <!-- HOME VIEW -->
+    <section class="view active" id="view-home">
+      <div class="hero" id="heroSection">
+        <img id="heroPoster" class="hero-media" alt="" />
+        <video id="heroVideo" class="hero-media is-hidden" autoplay muted loop playsinline></video>
+        <div class="hero-scrim"></div>
+
+        <button class="hero-arrow left" id="heroPrev" aria-label="Previous">&#8249;</button>
+        <button class="hero-arrow right" id="heroNext" aria-label="Next">&#8250;</button>
+
+        <div class="hero-content" id="heroContent">
+          <div class="hero-eyebrow" id="heroEyebrow">CURATED LIVE WALLPAPERS</div>
+          <h1 class="hero-title" id="heroTitle">Discover Live Wallpapers</h1>
+          <div class="hero-meta" id="heroMeta">Fetching native 4K &amp; HD loops from free sources...</div>
+          <div class="hero-actions">
+            <button id="btnHeroView" class="hero-btn glass-action">&#9654;&nbsp; View Wallpaper</button>
+            <button id="btnHeroApply" class="hero-btn primary">&#8595;&nbsp; Apply Now</button>
+          </div>
+        </div>
+
+        <div class="hero-dots" id="heroDots"></div>
+      </div>
+
+      <div class="home-rows">
+        <div class="shelf" id="shelf-recommended">
+          <div class="shelf-head">
+            <h2>Recommended For You</h2>
+            <button class="shelf-more" data-explore-cat="trending" title="See all">&#8250;</button>
+          </div>
+          <div class="shelf-wrap">
+            <div class="shelf-track" id="track-recommended"></div>
+          </div>
+        </div>
+
+        <div class="shelf" id="shelf-4k">
+          <div class="shelf-head">
+            <h2>4K Ultra-HD</h2>
+            <button class="shelf-more" data-explore-cat="4k" title="See all">&#8250;</button>
+          </div>
+          <div class="shelf-wrap">
+            <div class="shelf-track" id="track-4k"></div>
+          </div>
+        </div>
+
+        <div class="shelf" id="shelf-anime">
+          <div class="shelf-head">
+            <h2>Anime &amp; Gaming</h2>
+            <button class="shelf-more" data-explore-cat="anime" title="See all">&#8250;</button>
+          </div>
+          <div class="shelf-wrap">
+            <div class="shelf-track" id="track-anime"></div>
+          </div>
+        </div>
+
+        <div class="shelf" id="shelf-nature">
+          <div class="shelf-head">
+            <h2>Nature, Space &amp; Abstract</h2>
+            <button class="shelf-more" data-explore-cat="nature" title="See all">&#8250;</button>
+          </div>
+          <div class="shelf-wrap">
+            <div class="shelf-track" id="track-nature"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPLORE VIEW -->
+    <section class="view" id="view-explore">
+      <div class="view-pad">
+        <div class="explore-header">
+          <div>
+            <h1 class="section-title">Explore Wallpapers</h1>
+            <p class="section-sub">Aggregated natively from MotionBGs, DesktopHut, MoeWalls &amp; stock APIs.</p>
+          </div>
+          <div class="explore-search-row">
+            <input type="search" id="exploreSearchInput" class="dark-input" placeholder="Search any character, game, theme, or 4K..." />
+            <button id="btnExploreSearch" class="hero-btn primary">Search</button>
+          </div>
+        </div>
+
+        <div class="chip-bar">
+          <div class="chip-group" id="sourceChips">
+            <button class="chip active" data-source="all">All Sources</button>
+            <button class="chip" data-source="motionbgs">MotionBGs</button>
+            <button class="chip" data-source="desktophut">DesktopHut</button>
+            <button class="chip" data-source="moewalls">MoeWalls</button>
+            <button class="chip" data-source="pexels">Pexels API</button>
+            <button class="chip" data-source="pixabay">Pixabay API</button>
+          </div>
+          <div class="chip-group" id="topicChips">
+            <button class="chip active" data-cat="trending">Trending</button>
+            <button class="chip" data-cat="4k">4K</button>
+            <button class="chip" data-cat="anime">Anime</button>
+            <button class="chip" data-cat="nature">Nature</button>
+            <button class="chip" data-cat="cyberpunk">Cyberpunk</button>
+            <button class="chip" data-cat="abstract">Abstract</button>
+            <button class="chip" data-cat="gaming">Gaming</button>
+            <button class="chip" data-cat="space">Space</button>
+          </div>
+          <div class="chip-group" id="resChips">
+            <button class="chip active" data-res="all">Any Resolution</button>
+            <button class="chip" data-res="4k">4K (3840+)</button>
+            <button class="chip" data-res="uw">Ultrawide</button>
+            <button class="chip" data-res="hd">1080p HD</button>
+          </div>
+        </div>
+
+        <div id="exploreStatusBar" class="explore-status hidden"></div>
+        <div id="exploreGrid" class="native-grid"></div>
+      </div>
+    </section>
+
+    <!-- MY MEDIA VIEW -->
+    <section class="view" id="view-media">
+      <div class="view-pad">
+        <div class="explore-header">
+          <div>
+            <h1 class="section-title">My Media</h1>
+            <p class="section-sub">Your downloaded loops and custom local videos, ready for instant playback.</p>
+          </div>
+          <div class="media-actions">
+            <input type="search" id="mediaSearchInput" class="dark-input" placeholder="Filter my media..." />
+            <button id="btnMediaImport" class="hero-btn primary">+ Custom / .zip / .mlw</button>
+            <button id="btnMediaFolder" class="hero-btn">Open Folder</button>
+          </div>
+        </div>
+
+        <div class="chip-bar">
+          <div class="chip-group" id="mediaFilterChips">
+            <button class="chip active" data-mfilter="all">All</button>
+            <button class="chip" data-mfilter="favorites">Favorites</button>
+            <button class="chip" data-mfilter="downloaded">Downloaded</button>
+            <button class="chip" data-mfilter="custom">Custom Local</button>
+          </div>
+        </div>
+
+        <div id="mediaGrid" class="native-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- WALLPAPER DETAIL MODAL -->
+  <div id="detailModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="detailModal"></div>
+    <div class="modal-sheet detail-sheet">
+      <button class="modal-close" data-close="detailModal">&times;</button>
+      <div class="detail-media-wrap">
+        <img id="detailPoster" class="detail-media" alt="" />
+        <video id="detailVideo" class="detail-media is-hidden" autoplay muted loop playsinline controls></video>
+      </div>
+      <div class="detail-info">
+        <div>
+          <div class="hero-eyebrow" id="detailEyebrow">WALLPAPER</div>
+          <h2 id="detailTitle" class="detail-title">Title</h2>
+          <div class="hero-meta" id="detailMeta">Resolution • Source</div>
+        </div>
+        <div class="detail-btns">
+          <button id="btnDetailApply" class="hero-btn primary">&#8595;&nbsp; Download &amp; Apply Wallpaper</button>
+          <button id="btnDetailSaveOnly" class="hero-btn">Save to My Media</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DISPLAYS & PLAYBACK MODAL -->
+  <div id="displaysModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="displaysModal"></div>
+    <div class="modal-sheet">
+      <div class="sheet-head">
+        <h3>Displays &amp; Playback</h3>
+        <button class="modal-close inline" data-close="displaysModal">&times;</button>
+      </div>
+      <div id="monitorList" class="monitor-list"></div>
+      <label class="toggle-row">
+        <input type="checkbox" id="chkSyncMonitors" />
+        <span>Use the same wallpaper across all displays</span>
+      </label>
+      <div class="grid-2">
+        <div>
+          <label class="field-label">Scaling Mode</label>
+          <select id="selFitMode" class="dark-input full">
+            <option value="Fill">Fill (Crop to Cover)</option>
+            <option value="Fit">Fit (Full Frame)</option>
+            <option value="Stretch">Stretch</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Playback Speed (<span id="lblSpeed">1.00x</span>)</label>
+          <input type="range" id="rngSpeed" min="0.25" max="1.5" step="0.05" value="1.0" class="slider" />
+        </div>
+        <div>
+          <label class="field-label">Icon Readability Dimming (<span id="lblDim">0%</span>)</label>
+          <input type="range" id="rngDim" min="0" max="75" step="5" value="0" class="slider" />
+        </div>
+        <div>
+          <label class="field-label">Audio Volume (<span id="lblVolume">0%</span>)</label>
+          <div class="row-gap">
+            <input type="range" id="rngVolume" min="0" max="100" step="5" value="0" class="slider flex-1" />
+            <label class="toggle-inline"><input type="checkbox" id="chkMuted" /> Muted</label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMPORT CUSTOM / URL MODAL -->
+  <div id="importModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="importModal"></div>
+    <div class="modal-sheet">
+      <div class="sheet-head">
+        <h3>Import Custom Wallpaper</h3>
+        <button class="modal-close inline" data-close="importModal">&times;</button>
+      </div>
+      <div class="import-box">
+        <p class="section-sub" style="margin-bottom: 12px">Use any local <code>.mp4</code>, <code>.mov</code>, <code>.webm</code>, <code>.mkv</code>, or MyLiveWallpapers <code>.zip</code> / <code>.mlw</code> package.</p>
+        <div class="row-gap" style="justify-content: center; flex-wrap: wrap;">
+          <button id="btnSheetImportLocal" class="hero-btn primary">Browse Local Files / .zip / .mlw...</button>
+          <button id="btnOpenMlwSite" class="hero-btn">Browse MyLiveWallpapers.com &#8599;</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div>
+        <label class="field-label">Or Download Directly from a Video URL</label>
+        <div class="row-gap">
+          <input type="url" id="directUrlInput" class="dark-input flex-1" placeholder="https://example.com/wallpaper.mp4" />
+          <input type="text" id="directTitleInput" class="dark-input" style="width: 170px" placeholder="Title (optional)" />
+          <button id="btnDownloadUrl" class="hero-btn primary">Download &amp; Apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PERFORMANCE & SETTINGS MODAL -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="settingsModal"></div>
+    <div class="modal-sheet">
+      <div class="sheet-head">
+        <h3>Performance &amp; Settings</h3>
+        <button class="modal-close inline" data-close="settingsModal">&times;</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-label">Engine</div><div class="stat-value" id="statEngine">rust-mf-dx11</div></div>
+        <div class="stat"><div class="stat-label">Private RAM</div><div class="stat-value" id="statRam">-- MB</div></div>
+        <div class="stat"><div class="stat-label">CPU</div><div class="stat-value" id="statCpu">--%</div></div>
+        <div class="stat"><div class="stat-label">State</div><div class="stat-value" id="statState">--</div></div>
+      </div>
+      <div class="toggles-box">
+        <label class="toggle-row"><input type="checkbox" id="chkPauseFullscreen" /> <span>Pause When App is Fullscreen (0% GPU/CPU)</span></label>
+        <label class="toggle-row"><input type="checkbox" id="chkPauseMaximized" /> <span>Pause When Any Window is Maximized</span></label>
+        <label class="toggle-row"><input type="checkbox" id="chkPauseBattery" /> <span>Pause on Battery Power</span></label>
+        <label class="toggle-row"><input type="checkbox" id="chkPauseLock" /> <span>Pause When Screen is Locked</span></label>
+        <label class="toggle-row"><input type="checkbox" id="chkSyncLockScreen" /> <span>Sync Windows Lock Screen with active wallpaper snapshot</span></label>
+        <label class="toggle-row"><input type="checkbox" id="chkAutoStart" /> <span>Launch Background Engine at Windows Startup</span></label>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label class="field-label">Pexels API Key (optional)</label>
+          <input type="password" id="inpPexelsKey" class="dark-input full" placeholder="pexels.com/api key" />
+        </div>
+        <div>
+          <label class="field-label">Pixabay API Key (optional)</label>
+          <input type="password" id="inpPixabayKey" class="dark-input full" placeholder="pixabay.com/api/docs key" />
+        </div>
+      </div>
+      <div class="row-gap" style="justify-content: space-between; margin-top: 6px;">
+        <div class="row-gap">
+          <button id="btnStartEngine" class="hero-btn hidden">Start Engine</button>
+          <button id="btnRestartEngine" class="hero-btn">Restart Engine</button>
+        </div>
+        <button id="btnSaveSettings" class="hero-btn primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOWNLOAD PROGRESS TOAST -->
+  <div id="downloadToast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

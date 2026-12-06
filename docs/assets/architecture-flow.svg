@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 520" width="1120" height="520" font-family="Segoe UI, Inter, system-ui, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090c14"/>
+      <stop offset="55%" stop-color="#0d1322"/>
+      <stop offset="100%" stop-color="#090b12"/>
+    </linearGradient>
+    <linearGradient id="studioGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#172554" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="engineGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#064e3b" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#0b1f1c" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="osGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#311042" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#141022" stop-opacity="0.95"/>
+    </linearGradient>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#c084fc"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1120" height="520" rx="20" fill="url(#bg)"/>
+  <rect x="1" y="1" width="1118" height="518" rx="19" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Subtle Grid -->
+  <g stroke="#1e293b" stroke-width="0.6" opacity="0.35">
+    <line x1="0" y1="90" x2="1120" y2="90"/>
+    <line x1="365" y1="90" x2="365" y2="520"/>
+    <line x1="745" y1="90" x2="745" y2="520"/>
+  </g>
+
+  <!-- Header -->
+  <text x="36" y="42" fill="#f8fafc" font-size="22" font-weight="700">Two-Process Architecture: Pay Zero UI Tax While Chilling on Desktop</text>
+  <text x="36" y="67" fill="#94a3b8" font-size="13.5">WfsStudio.exe runs only when browsing • WFS-LiveWallpaper.exe stays resident in Rust + DX11 (~98 MB, ~0.7% CPU, 0% when paused)</text>
+
+  <!-- Column 1: On-Demand Studio -->
+  <rect x="28" y="108" width="310" height="384" rx="16" fill="url(#studioGrad)" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.5"/>
+  <rect x="44" y="124" width="132" height="24" rx="12" fill="#0284c7" fill-opacity="0.25" stroke="#38bdf8" stroke-opacity="0.5"/>
+  <text x="110" y="140" text-anchor="middle" fill="#7dd3fc" font-size="11.5" font-weight="700">ON-DEMAND UI</text>
+  <text x="44" y="176" fill="#f8fafc" font-size="19" font-weight="700">WfsStudio.exe</text>
+  <text x="44" y="198" fill="#93c5fd" font-size="12.5">Wallper-Inspired Glass Studio (0 MB when closed)</text>
+
+  <rect x="44" y="218" width="278" height="72" rx="10" fill="#0b1220" stroke="#1e3a5f"/>
+  <text x="58" y="241" fill="#e2e8f0" font-size="13" font-weight="700">Native Multi-Site Scraper</text>
+  <text x="58" y="260" fill="#94a3b8" font-size="11.5">MotionBGs • DesktopHut • MoeWalls</text>
+  <text x="58" y="277" fill="#64748b" font-size="11">Direct thumbnails &amp; MP4 URLs — zero clunky iframes</text>
+
+  <rect x="44" y="304" width="278" height="72" rx="10" fill="#0b1220" stroke="#1e3a5f"/>
+  <text x="58" y="327" fill="#e2e8f0" font-size="13" font-weight="700">Typo-Tolerant Search + Archives</text>
+  <text x="58" y="346" fill="#94a3b8" font-size="11.5">Damerau-Levenshtein ("strom trouper" -> matches)</text>
+  <text x="58" y="363" fill="#64748b" font-size="11">Magic-byte .zip / .mlw extractor + local MP4/WebM/MKV</text>
+
+  <rect x="44" y="390" width="278" height="82" rx="10" fill="#0b1220" stroke="#1e3a5f"/>
+  <text x="58" y="413" fill="#e2e8f0" font-size="13" font-weight="700">Close Window? Instant RAM Drop</text>
+  <text x="58" y="432" fill="#94a3b8" font-size="11.5">WebView2 browser host terminates completely</text>
+  <text x="58" y="449" fill="#38bdf8" font-size="11.5" font-weight="600">Leaves 0 KB WebView2 overhead behind</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="338" y1="275" x2="394" y2="275" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrowCyan)"/>
+  <rect x="342" y="218" width="48" height="44" rx="8" fill="#09111f" stroke="#38bdf8" stroke-opacity="0.5"/>
+  <text x="366" y="236" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="700">Pipe +</text>
+  <text x="366" y="250" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="700">TCP</text>
+
+  <!-- Column 2: Rust Background Engine -->
+  <rect x="400" y="108" width="320" height="384" rx="16" fill="url(#engineGrad)" stroke="#34d399" stroke-opacity="0.55" stroke-width="1.5"/>
+  <rect x="416" y="124" width="164" height="24" rx="12" fill="#059669" fill-opacity="0.25" stroke="#34d399" stroke-opacity="0.55"/>
+  <text x="498" y="140" text-anchor="middle" fill="#6ee7b7" font-size="11.5" font-weight="700">ALWAYS-RESIDENT DAEMON</text>
+  <text x="416" y="176" fill="#f8fafc" font-size="19" font-weight="700">WFS-LiveWallpaper.exe</text>
+  <text x="416" y="198" fill="#6ee7b7" font-size="12.5">Pure Rust + Win32 COM (~98 MB • ~0.7% CPU)</text>
+
+  <rect x="416" y="218" width="288" height="72" rx="10" fill="#091716" stroke="#145343"/>
+  <text x="430" y="241" fill="#e2e8f0" font-size="13" font-weight="700">Direct3D 11 Hardware Decoder</text>
+  <text x="430" y="260" fill="#94a3b8" font-size="11.5">IMFMediaEngineEx + IMFDXGIDeviceManager</text>
+  <text x="430" y="277" fill="#34d399" font-size="11">Fixed-function VPU decode (Intel UHD / NVIDIA NVDEC)</text>
+
+  <rect x="416" y="304" width="288" height="72" rx="10" fill="#091716" stroke="#145343"/>
+  <text x="430" y="327" fill="#e2e8f0" font-size="13" font-weight="700">Smart Auto-Pause Sentinel</text>
+  <text x="430" y="346" fill="#94a3b8" font-size="11.5">Fullscreen app, maximized window, battery, or lock</text>
+  <text x="430" y="363" fill="#34d399" font-size="11">Drops GPU Video Decode &amp; CPU from 14% -> 0.0%</text>
+
+  <rect x="416" y="390" width="288" height="82" rx="10" fill="#091716" stroke="#145343"/>
+  <text x="430" y="413" fill="#e2e8f0" font-size="13" font-weight="700">Async Non-Blocking IPC + Tray</text>
+  <text x="430" y="432" fill="#94a3b8" font-size="11.5">Named Pipe + 127.0.0.1:47921 fallback</text>
+  <text x="430" y="449" fill="#64748b" font-size="11">Zero lock contention while rendering live desktop frames</text>
+
+  <!-- Arrow 2 -> 3 Top -->
+  <line x1="720" y1="242" x2="774" y2="242" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrowEmerald)"/>
+  <!-- Arrow 2 -> 3 Bottom -->
+  <line x1="720" y1="416" x2="774" y2="416" stroke="#c084fc" stroke-width="2.5" marker-end="url(#arrowPurple)"/>
+
+  <!-- Column 3: Windows Desktop + Lock Screen -->
+  <rect x="780" y="108" width="312" height="202" rx="16" fill="url(#osGrad)" stroke="#c084fc" stroke-opacity="0.45" stroke-width="1.5"/>
+  <rect x="796" y="124" width="146" height="24" rx="12" fill="#9333ea" fill-opacity="0.25" stroke="#c084fc" stroke-opacity="0.5"/>
+  <text x="869" y="140" text-anchor="middle" fill="#e9d5ff" font-size="11.5" font-weight="700">WINDOWS 10 &amp; 11 24H2+</text>
+  <text x="796" y="176" fill="#f8fafc" font-size="18.5" font-weight="700">Dual-Era Desktop Host</text>
+  <text x="796" y="202" fill="#cbd5e1" font-size="12">• Win10 / 23H2: Classic WorkerW sandwich</text>
+  <text x="796" y="224" fill="#cbd5e1" font-size="12">• Win11 24H2+: Raised Progman child layering</text>
+  <text x="796" y="246" fill="#cbd5e1" font-size="12">• Multi-monitor Span, Independent &amp; Clone</text>
+  <text x="796" y="278" fill="#e9d5ff" font-size="11.5" font-weight="600">Icons &amp; taskbar stay crisp above 4K video</text>
+
+  <rect x="780" y="328" width="312" height="164" rx="16" fill="#171124" stroke="#f472b6" stroke-opacity="0.45" stroke-width="1.5"/>
+  <rect x="796" y="344" width="166" height="24" rx="12" fill="#db2777" fill-opacity="0.22" stroke="#f472b6" stroke-opacity="0.5"/>
+  <text x="879" y="360" text-anchor="middle" fill="#fbcfe8" font-size="11.5" font-weight="700">WINRT LOCK SCREEN SYNC</text>
+  <text x="796" y="396" fill="#f8fafc" font-size="18.5" font-weight="700">Lock Screen Snapshot</text>
+  <text x="796" y="421" fill="#cbd5e1" font-size="12">1. Extract lossless high-res frame from active video</text>
+  <text x="796" y="443" fill="#cbd5e1" font-size="12">2. Push via Windows.System.UserProfile.LockScreen</text>
+  <text x="796" y="465" fill="#f9a8d4" font-size="11.5" font-weight="600">Zero Winlogon hacks • Instant boot aesthetic</text>
+</svg>
