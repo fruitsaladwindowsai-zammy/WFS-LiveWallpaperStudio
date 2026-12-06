@@ -234,7 +234,15 @@ Want the nerd-level details (D3D11 shared texture pipelines, Win11 `Progman` Z-o
 
 ---
 
+## Author & Contributors
+
+- **HAZK** ([@fruitsaladwindowsai-zammy](https://github.com/fruitsaladwindowsai-zammy)) — Creator & Maintainer (`fruitsaladzammywindowsai@gmail.com`)
+
+Contributions, bug reports, and pull requests are welcome! Open an issue or submit a PR against `master`.
+
+---
+
 <p align="center">
   Made for people who love slick moving desktops — and still want 98% of their RAM back. 🚀<br />
-  <sub>MIT © 2026 WFS LiveWallpaper contributors — see <a href="LICENSE">LICENSE</a>.</sub>
+  <sub>MIT © 2026 HAZK (<a href="https://github.com/fruitsaladwindowsai-zammy">@fruitsaladwindowsai-zammy</a>) — see <a href="LICENSE">LICENSE</a>.</sub>
 </p>

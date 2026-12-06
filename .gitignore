@@ -2,6 +2,9 @@ target/
 dist/
 release/
 vendor/
+.agents/
+.vscode/
+GEMINI.md
 *.exe
 *.pdb
 *.nupkg

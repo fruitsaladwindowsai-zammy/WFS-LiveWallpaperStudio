@@ -3,10 +3,6 @@ $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 
 Write-Host "==> Verifying workspace config files..." -ForegroundColor Cyan
 $requiredFiles = @(
-    ".agents\mcp_config.json",
-    ".vscode\settings.json",
-    ".vscode\launch.json",
-    "GEMINI.md",
     "Cargo.toml",
     "src\main.rs",
     "src\config.rs",
@@ -30,11 +26,6 @@ $requiredFiles = @(
 foreach ($rel in $requiredFiles) {
     $full = Join-Path $root $rel
     if (-not (Test-Path $full)) { throw "Missing expected file: $rel" }
-}
-
-foreach ($jsonRel in @(".agents\mcp_config.json", ".vscode\settings.json", ".vscode\launch.json")) {
-    $null = Get-Content (Join-Path $root $jsonRel) -Raw | ConvertFrom-Json
-    Write-Host "    Valid JSON: $jsonRel" -ForegroundColor Green
 }
 
 Write-Host "==> Running Common C# unit & IPC tests..." -ForegroundColor Cyan

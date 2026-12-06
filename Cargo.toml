@@ -1,7 +1,10 @@
 [package]
 name = "wfs-live-wallpaper"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
+authors = ["HAZK <fruitsaladzammywindowsai@gmail.com>"]
+license = "MIT"
+repository = "https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio"
 description = "Ultra-lightweight Windows native live wallpaper engine in Rust with Media Foundation + D3D11 hardware decode"
 
 [[bin]]

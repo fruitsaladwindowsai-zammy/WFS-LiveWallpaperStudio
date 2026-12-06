@@ -16,7 +16,7 @@ namespace WfsInstaller
     {
         internal const string AppName = "WFS LiveWallpaper";
         internal const string AppVersion = "1.0.0";
-        internal const string PublisherName = "WFS LiveWallpaper Contributors";
+        internal const string PublisherName = "HAZK (fruitsaladwindowsai-zammy)";
         internal const string RepoUrl = "https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio";
         internal const string UninstallRegKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\WFS-LiveWallpaper";
         internal const string RunRegKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
