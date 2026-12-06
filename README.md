@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio/releases/latest">
+  <a href="https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio/releases/latest/download/WFS-LiveWallpaper-Setup.exe">
     <img src="https://img.shields.io/badge/Download-WFS--LiveWallpaper--Setup.exe-00f5d4?style=for-the-badge&logo=windows&logoColor=0b0e17" alt="Download Windows Installer" />
   </a>
 </p>
@@ -30,7 +30,7 @@
 
 Just want cool moving wallpapers without touching a single line of code or terminal command? We got you:
 
-1. **Download [`WFS-LiveWallpaper-Setup.exe`](https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio/releases/latest)** *(under `~600 KB` — smaller than a single PNG meme!)*.
+1. **Download [`WFS-LiveWallpaper-Setup.exe`](https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio/releases/latest/download/WFS-LiveWallpaper-Setup.exe)** *(or browse all files on [GitHub Releases](https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio/releases) — under `~600 KB`, smaller than a single PNG meme!)*.
 2. **Double-click `WFS-LiveWallpaper-Setup.exe`.**
    > *If Windows SmartScreen pops up **"Windows protected your PC"**, click **More info → Run anyway** (standard warning for fresh open-source indie apps that don't pay yearly EV code-signing fees).*
 3. **Click `Install WFS LiveWallpaper`:**
@@ -200,7 +200,7 @@ This compiles and packages:
 - `release\WFS-LiveWallpaper-Setup.exe` — Standalone 1-click Windows GUI Setup & Uninstaller (`~562 KB`)
 - `release\WFS-LiveWallpaper-Portable.zip` — Extract-anywhere portable bundle
 
-> **Maintainer Release Tip:** Push a version tag like `git tag v1.0.0 && git push origin v1.0.0` (or run the **Build & Publish Windows Release** workflow in GitHub Actions) to auto-publish `WFS-LiveWallpaper-Setup.exe`, `WFS-LiveWallpaper-Portable.zip`, and `SHA256SUMS.txt` on GitHub Releases!
+> **Automated GitHub Releases:** Every push to `master` / `main` (or any `v*` tag push like `v1.0.0`) automatically runs [`.github/workflows/release.yml`](.github/workflows/release.yml) to compile, test, and publish `WFS-LiveWallpaper-Setup.exe`, `WFS-LiveWallpaper-Portable.zip`, and `SHA256SUMS.txt` straight to **GitHub Releases**!
 
 ### Run Tests & Launch
 ```powershell
