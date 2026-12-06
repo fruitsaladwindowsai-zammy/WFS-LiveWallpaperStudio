@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 
 Write-Host "==> Verifying workspace config files..." -ForegroundColor Cyan
@@ -143,7 +143,7 @@ if ($LASTEXITCODE -ne 0) { throw "C# tests failed" }
 $cargoBin = Join-Path $env:USERPROFILE ".cargo\bin\cargo.exe"
 $rustupBin = Join-Path $env:USERPROFILE ".cargo\bin\rustup.exe"
 $cargoCmd = Get-Command cargo -ErrorAction SilentlyContinue
-if ($null -ne $cargoCmd) { $cargoBin = $cargoCmd.Source }
+if (-not (Test-Path $cargoBin) -and $null -ne $cargoCmd) { $cargoBin = $cargoCmd.Source }
 
 if (Test-Path $cargoBin) {
     $env:Path = (Split-Path -Parent $cargoBin) + ";" + $env:Path

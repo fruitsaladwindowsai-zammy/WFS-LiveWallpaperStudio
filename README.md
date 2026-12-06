@@ -31,6 +31,9 @@
   <img src="https://img.shields.io/badge/background%20RAM-~98%20MB%20Private-10b981?style=flat-square" alt="Background RAM ~98 MB" />
   <img src="https://img.shields.io/badge/idle%20UI%20tax-0%20MB%20(Unloads%20on%20Close)-00a8e8?style=flat-square" alt="0 MB UI Tax When Closed" />
   <img src="https://img.shields.io/badge/lock%20screen-WinRT%20Snapshot%20Sync-a855f7?style=flat-square" alt="Lock Screen Snapshot Sync" />
+  <a href="https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio/graphs/contributors">
+    <img src="https://img.shields.io/github/contributors/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio?style=flat-square&color=00f5d4" alt="Contributors" />
+  </a>
   <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" alt="License: MIT" />
 </p>
 
@@ -123,17 +126,18 @@ winget install --manifest .\manifests\wfs-live-wallpaper.yaml
 
 ### Method 3: NuGet / `.NET` Package Manager Commands
 
-Packaging WFS LiveWallpaper for `.NET` developer workstations, toolchains, Chocolatey/NuGet feeds, or CI pipelines? Use our [`manifests/WFS-LiveWallpaper.nuspec`](manifests/WFS-LiveWallpaper.nuspec):
+Packaging WFS LiveWallpaper for `.NET` developer workstations, toolchains, or CI pipelines? Published automatically to [GitHub Packages](https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio/packages) via [`manifests/WFS-LiveWallpaper.nuspec`](manifests/WFS-LiveWallpaper.nuspec):
 
 ```powershell
-# Add package via .NET CLI (from configured NuGet / GitHub Packages feed)
-dotnet add package WFS-LiveWallpaper --version 1.0.0
+# 1. Register the GitHub Packages NuGet feed once (requires a GitHub PAT with read:packages)
+dotnet nuget add source https://nuget.pkg.github.com/fruitsaladwindowsai-zammy/index.json `
+  --name wfs-github --username YOUR_GITHUB_USER --password YOUR_GITHUB_PAT
+
+# 2. Add package via .NET CLI
+dotnet add package WFS-LiveWallpaper --version 1.0.0 --source wfs-github
 
 # Or install directly using nuget.exe CLI
-nuget install WFS-LiveWallpaper -Version 1.0.0 -OutputDirectory C:\Tools\WFS
-
-# Or via Visual Studio Package Manager Console
-Install-Package WFS-LiveWallpaper -Version 1.0.0
+nuget install WFS-LiveWallpaper -Version 1.0.0 -Source wfs-github -OutputDirectory C:\Tools\WFS
 ```
 
 <details>
@@ -305,7 +309,7 @@ powershell -ExecutionPolicy Bypass -File .\tests\RunTests.ps1
 powershell -ExecutionPolicy Bypass -File .\run.ps1
 ```
 
-> **Automated GitHub Releases:** Every push to `master` / `main` (or any `v*` tag push like `v1.0.0`) automatically triggers [`.github/workflows/release.yml`](.github/workflows/release.yml) to compile, test, stamp icons, and publish `WFS-LiveWallpaper-Setup.exe`, `WFS-LiveWallpaper-Portable.zip`, and `SHA256SUMS.txt` straight to **GitHub Releases**.
+> **Automated GitHub Releases & Packages:** Every push to `master` / `main` (or any `v*` tag push like `v1.0.0`) automatically triggers [`.github/workflows/release.yml`](.github/workflows/release.yml) to compile, test, stamp icons, publish `WFS-LiveWallpaper-Setup.exe`, `WFS-LiveWallpaper-Portable.zip`, `WFS-LiveWallpaper.<version>.nupkg`, and `SHA256SUMS.txt` to **GitHub Releases**, and push the NuGet package to **GitHub Packages**.
 
 ---
 
@@ -333,6 +337,8 @@ powershell -ExecutionPolicy Bypass -File .\run.ps1
 ## Author & Contributors
 
 - **HAZK** ([@fruitsaladwindowsai-zammy](https://github.com/fruitsaladwindowsai-zammy)) — Creator & Maintainer (`fruitsaladzammywindowsai@gmail.com`)
+
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and the live [GitHub Contributors graph](https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio/graphs/contributors).
 
 <p align="center">
   Made for people who love slick moving desktops — and still want 98% of their RAM back. 🚀<br />

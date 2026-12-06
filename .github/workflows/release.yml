@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   build-windows:
@@ -43,10 +44,43 @@ jobs:
         run: |
           .\tests\RunTests.ps1
 
+      - name: Setup NuGet CLI
+        uses: NuGet/setup-nuget@v3
+
+      - name: Pack NuGet package for GitHub Packages
+        shell: pwsh
+        run: |
+          $pkgVersion = ""
+          if ($env:GITHUB_REF -match '^refs/tags/v(.+)$') {
+            $pkgVersion = $Matches[1]
+          } else {
+            $cargoToml = Get-Content Cargo.toml -Raw
+            if ($cargoToml -match '(?m)^version\s*=\s*"([^"]+)"') {
+              $pkgVersion = $Matches[1]
+            } else {
+              $pkgVersion = "1.0.0"
+            }
+          }
+          nuget pack manifests\WFS-LiveWallpaper.nuspec -OutputDirectory release -Version $pkgVersion -NoPackageAnalysis
+
+      - name: Publish NuGet package to GitHub Packages
+        shell: pwsh
+        run: |
+          dotnet nuget add source `
+            --username "${{ github.actor }}" `
+            --password "${{ secrets.GITHUB_TOKEN }}" `
+            --store-password-in-clear-text `
+            --name github `
+            "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
+          dotnet nuget push release\WFS-LiveWallpaper.*.nupkg `
+            --source github `
+            --api-key "${{ secrets.GITHUB_TOKEN }}" `
+            --skip-duplicate
+
       - name: Generate SHA256 checksums
         shell: pwsh
         run: |
-          Get-FileHash release\WFS-LiveWallpaper-Setup.exe, release\WFS-LiveWallpaper-Portable.zip -Algorithm SHA256 |
+          Get-FileHash release\WFS-LiveWallpaper-Setup.exe, release\WFS-LiveWallpaper-Portable.zip, release\WFS-LiveWallpaper.*.nupkg -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash.ToLower()) *$(Split-Path -Leaf $_.Path)" } |
             Set-Content -Path release\SHA256SUMS.txt -Encoding ASCII
 
@@ -60,4 +94,5 @@ jobs:
           files: |
             release/WFS-LiveWallpaper-Setup.exe
             release/WFS-LiveWallpaper-Portable.zip
+            release/WFS-LiveWallpaper.*.nupkg
             release/SHA256SUMS.txt

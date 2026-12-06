@@ -8,6 +8,7 @@
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <license type="expression">MIT</license>
     <projectUrl>https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio</projectUrl>
+    <repository type="git" url="https://github.com/fruitsaladwindowsai-zammy/WFS-LiveWallpaperStudio" />
     <description>Ultra-lightweight Windows native live wallpaper engine in Rust with Media Foundation + D3D11 hardware decode and zero-bloat WebView2 Studio.</description>
     <releaseNotes>Initial 1.0.0 release featuring Rust MF-DX11 background engine, Win11 24H2 Progman support, and on-demand WebView2 glass Studio.</releaseNotes>
     <copyright>Copyright © 2026 HAZK</copyright>
@@ -17,5 +18,10 @@
     <!-- Run .\build.ps1 first to populate dist\ -->
     <file src="..\dist\WFS-LiveWallpaper.exe" target="content\WFS-LiveWallpaper.exe" />
     <file src="..\dist\WfsStudio.exe" target="content\WfsStudio.exe" />
+    <file src="..\dist\WebView2Loader.dll" target="content\WebView2Loader.dll" />
+    <file src="..\dist\Microsoft.Web.WebView2.Core.dll" target="content\Microsoft.Web.WebView2.Core.dll" />
+    <file src="..\dist\Microsoft.Web.WebView2.WinForms.dll" target="content\Microsoft.Web.WebView2.WinForms.dll" />
+    <file src="..\dist\ui\**\*" target="content\ui" />
+    <file src="..\LICENSE" target="LICENSE" />
   </files>
 </package>

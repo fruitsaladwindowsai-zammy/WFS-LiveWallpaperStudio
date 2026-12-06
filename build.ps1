@@ -77,7 +77,7 @@ try {
         $cargoBin = Join-Path $env:USERPROFILE ".cargo\bin\cargo.exe"
         $rustupBin = Join-Path $env:USERPROFILE ".cargo\bin\rustup.exe"
         $cargoCmd = Get-Command cargo -ErrorAction SilentlyContinue
-        if ($null -ne $cargoCmd) { $cargoBin = $cargoCmd.Source }
+        if (-not (Test-Path $cargoBin) -and $null -ne $cargoCmd) { $cargoBin = $cargoCmd.Source }
 
         if (-not (Test-Path $cargoBin)) {
             Write-Warning "Rust/Cargo is not installed on this machine yet. Skipping native Rust engine binary build."
